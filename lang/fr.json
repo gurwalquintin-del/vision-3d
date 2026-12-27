@@ -1,0 +1,35 @@
+{
+  "TYPES": {
+    "RegionBehavior": {
+      "vision-relief": {
+        "relief": "Relief : altitude du sol"
+      }
+    }
+  },
+  "VISIONRELIEF": {
+    "Behavior": {
+      "altitude": {
+        "label": "Altitude du sol",
+        "hint": "Altitude du sol dans cette zone, dans l'unité de la scène (5 pi = 1,50 m). Exemple : un ravin de 6 m sous un plateau à 0 → -20 pi."
+      },
+      "priorite": {
+        "label": "Priorité",
+        "hint": "Si plusieurs zones de relief se chevauchent, celle qui a la priorité la plus haute décide de l'altitude du sol."
+      }
+    },
+    "Settings": {
+      "yeux": {
+        "name": "Hauteur des yeux (taille M, en mètres)",
+        "hint": "Les autres tailles sont proportionnelles (TP ×0,25, P ×0,6, G ×2, TG ×3, Gig ×5). Réglable par token avec le drapeau flags.vision-relief.yeux (en mètres)."
+      },
+      "voile": {
+        "name": "Assombrir la zone cachée par le relief",
+        "hint": "Noircit, pour chaque joueur, le sol où une créature serait cachée à ses tokens par le relief."
+      },
+      "opacite": {
+        "name": "Opacité de la zone d'ombre (0 à 1)",
+        "hint": "Réglage propre à chaque joueur. 1 = noir total, idéal sans brouillard de guerre."
+      }
+    }
+  }
+}

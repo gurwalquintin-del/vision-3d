@@ -1,0 +1,35 @@
+{
+  "TYPES": {
+    "RegionBehavior": {
+      "vision-relief": {
+        "relief": "Terrain: ground elevation"
+      }
+    }
+  },
+  "VISIONRELIEF": {
+    "Behavior": {
+      "altitude": {
+        "label": "Ground elevation",
+        "hint": "Ground elevation inside this area, in scene units. Example: a 20 ft ravine below a plateau at 0 → -20."
+      },
+      "priorite": {
+        "label": "Priority",
+        "hint": "When terrain areas overlap, the one with the highest priority sets the ground elevation."
+      }
+    },
+    "Settings": {
+      "yeux": {
+        "name": "Eye height (Medium creature, in metres)",
+        "hint": "Other sizes scale proportionally (Tiny ×0.25, Small ×0.6, Large ×2, Huge ×3, Gargantuan ×5). Can be overridden per token with the flag flags.vision-relief.yeux (in metres)."
+      },
+      "voile": {
+        "name": "Shade the area hidden by terrain",
+        "hint": "Darkens, for each player, the ground where a creature would be hidden from their tokens by the terrain."
+      },
+      "opacite": {
+        "name": "Shadow opacity (0 to 1)",
+        "hint": "Per-player setting. 1 = fully black, ideal without fog of war."
+      }
+    }
+  }
+}
