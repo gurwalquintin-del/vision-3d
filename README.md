@@ -6,6 +6,12 @@ Ravines and plateaus finally block sight. A character standing a few metres back
 
 Built for **Foundry VTT V14** (native Regions and Scene Levels).
 
+![With and without Vision 3D](docs/schema-en.png)
+
+![Demo: the river comes into view as the character reaches the bridge](docs/demo.gif)
+
+**[Read the user guide](GUIDE.md).** Install with the manifest `https://github.com/gurwalquintin-del/vision-3d/releases/latest/download/module.json`
+
 **Bringing Elevated Vision back.** caewok's [*Elevated Vision*](https://github.com/caewok/fvtt-elevated-vision) brought terrain-aware sight to Foundry V11, but it has not been updated for V14. *Vision 3D* sets out to revive that experience on V14. It is a separate project, rewritten from scratch: it contains no Elevated Vision code and is not affiliated with its author.
 
 ## Features
@@ -44,7 +50,6 @@ Turn the module off in *Manage Modules*, or disable/remove the terrain behaviour
 
 ## Known limits
 
-- Terrain areas are flat (no slopes yet).
 - The shadow is computed for a Medium creature; for much larger or smaller creatures the edge is slightly offset.
 - Height values are approximations of a creature's eyes, not a full 3D model.
 
@@ -76,6 +81,10 @@ MIT — see `LICENSE`.
 Les ravins et les plateaux cachent enfin ce qui est en contrebas. Un personnage à quelques mètres du bord d'une falaise ne voit pas quelqu'un plaqué contre la paroi, en bas — et le sol qu'il ne voit pas est assombri pour lui.
 
 Conçu pour **Foundry VTT V14** (régions et niveaux natifs).
+
+![Avec et sans Vision 3D](docs/schema-fr.png)
+
+**[Lire le mode d'emploi](GUIDE.fr.md).** Installation avec le manifeste `https://github.com/gurwalquintin-del/vision-3d/releases/latest/download/module.json`
 
 **Faire revivre Elevated Vision.** [*Elevated Vision*](https://github.com/caewok/fvtt-elevated-vision), de caewok, apportait une vision tenant compte du relief à Foundry V11, mais n'a pas été mis à jour pour V14. *Vision 3D* veut faire revivre cette expérience sur V14. C'est un projet distinct, réécrit entièrement : il ne contient aucun code d'Elevated Vision et n'est pas affilié à son auteur.
 

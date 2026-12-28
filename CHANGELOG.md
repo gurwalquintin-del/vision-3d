@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5 — 2026-12-28
+
+- The GitHub repository is now **vision-3d** (old links redirect). The package id `vision-relief` does not change.
+- New user guide, in English (GUIDE.md) and French (GUIDE.fr.md), with an illustrated before/after diagram.
+- The *Screen thickness* hint now says that the top of a screen is the walking surface: a bridge screen that rose above the deck used to hide the river from characters standing on the bridge.
+
 ## 1.0.4 — 2026-12-28
 
 - The module is renamed **Vision 3D** (formerly *Vision en relief*). The package id `vision-relief` does not change: existing installs and manifest links keep working and update normally.
