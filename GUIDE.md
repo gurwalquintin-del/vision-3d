@@ -21,7 +21,33 @@ Vision 3D makes line of sight follow the terrain in Foundry VTT V14. You describ
 - **Reciprocity**: if I can see you, you can see me. A creature hidden by a Stealth check stays hidden, as usual.
 - **Shadow**: the ground where a creature would be hidden is shaded for the player, live as tokens move.
 
-## 3. Prepare a map
+## 3. Paint the terrain (the easy way)
+
+1. In the left toolbar, click the **Vision 3D** button (a mountain). A small palette opens.
+![The brush palette and a painted map](docs/pinceau.jpg)
+
+2. Pick a brush, then paint on the map while holding the mouse button. **Alt + wheel** changes the brush size.
+3. That's it: sight follows the terrain as soon as you release the button.
+
+| Brush | What it does | Default height |
+|---|---|---|
+| Plateau / boulder | Ground higher than the level's ground | +10 ft |
+| Ravine / pit | Lower ground | −20 ft |
+| Sloping bank | A gentle slope between whatever is higher and lower around it (bank, embankment) | — |
+| Water (river, lake) | Water you swim in, flat surface | −10 ft |
+| Bridge | The deck, at ground level. On a multi-level scene, the underside of the bridge is added to the level below automatically | — |
+| Tree / bush | Foliage that hides what is behind it, on every level | 12 ft |
+| Eraser | Removes what was painted there | — |
+
+- Change a height by clicking its value in the palette. It is measured from the ground of the level shown.
+- **Undo** (or Ctrl+Z) reverts the last brush stroke.
+- **See as a player**: then click a token to see the terrain shadow from it, without leaving the tool.
+- You always paint on the **level shown**; what you paint is also seen from the levels above.
+- The colour tint is only shown to the GM, while painting.
+
+## 4. Going further: Regions
+
+Terrain Regions are still available for a precise shape or fine tuning. Painting goes on top of them.
 
 ### Basic terrain
 
@@ -64,20 +90,20 @@ Vision 3D makes line of sight follow the terrain in Foundry VTT V14. You describ
 - So repeat the terrain on every level it is seen from. For example, the river at `-10` on both the bank level and the clifftop level.
 - A creature walking down a bank moves to the level below without falling, and back up the same way.
 
-## 4. Tokens
+## 5. Tokens
 
 - **Standing on the ground**: a token placed or moved onto a terrain area takes its elevation. Flying creatures are left alone.
 - **Swimming**: in water, a creature keeps its eyes at the surface. It sees less far and is harder to see.
 - **Falling (D&D 5e)**: walking down a slope is never a fall. A real drop (a cliff, a gap in a bridge) triggers the system's fall, with its damage card in chat.
 - **Eye height**: for a specific creature, set the flag `flags.vision-relief.yeux`, in metres.
 
-## 5. At the table
+## 6. At the table
 
 - **The GM** sees everything when no token is selected. With a token selected, the GM sees exactly what that token sees.
 - **Players** see the terrain shadow around their characters, and hidden creatures disappear for them.
 - **Senses other than sight** (tremorsense, blindsight…) are not affected by terrain.
 
-## 6. Settings
+## 7. Settings
 
 | Setting | Scope | Default |
 |---|---|---|
@@ -85,7 +111,7 @@ Vision 3D makes line of sight follow the terrain in Foundry VTT V14. You describ
 | Shade the area hidden by terrain | World | On |
 | Shadow opacity (0–1) | Each player | 1 |
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | What you see | What to check |
 |---|---|
@@ -95,7 +121,7 @@ Vision 3D makes line of sight follow the terrain in Foundry VTT V14. You describ
 | The shadow is drawn over the tree crowns | Raise the crown tiles' elevation above the highest level. |
 | A terrain area does not count on a level | The Region is not bound to that level: add a copy of it on that level. |
 
-## 8. Known limits
+## 9. Known limits
 
 - The shadow edge is computed for a Medium creature. For much larger or smaller creatures it is slightly offset.
 - Across levels, the shadow follows the level of the creature looking.

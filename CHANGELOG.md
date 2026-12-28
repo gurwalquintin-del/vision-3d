@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — 2026-12-28
+
+- **Terrain brush.** A new *Vision 3D* button (GM only) opens a palette of ready-made brushes: plateau, ravine, sloping bank, water, bridge, tree, eraser. Paint on the map; heights default to sensible values and can be changed in one click. Undo (Ctrl+Z), Alt + wheel for brush size, and *See as a player* to check the shadow from any token without leaving the tool.
+- Bridges painted on a multi-level scene write the deck on the level shown and its underside on the level below. Water stays flat; slopes ease between the ground around them.
+- Painting is stored in the scene and goes on top of terrain Regions, which keep working as before.
+
 ## 1.0.5 — 2026-12-28
 
 - The GitHub repository is now **vision-3d** (old links redirect). The package id `vision-relief` does not change.

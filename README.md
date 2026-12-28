@@ -10,12 +10,15 @@ Built for **Foundry VTT V14** (native Regions and Scene Levels).
 
 ![Demo: the river comes into view as the character reaches the bridge](docs/demo.gif)
 
+![Paint the terrain with ready-made brushes](docs/pinceau.jpg)
+
 **[Read the user guide](GUIDE.md).** Install with the manifest `https://github.com/gurwalquintin-del/vision-3d/releases/latest/download/module.json`
 
 **Bringing Elevated Vision back.** caewok's [*Elevated Vision*](https://github.com/caewok/fvtt-elevated-vision) brought terrain-aware sight to Foundry V11, but it has not been updated for V14. *Vision 3D* sets out to revive that experience on V14. It is a separate project, rewritten from scratch: it contains no Elevated Vision code and is not affiliated with its author.
 
 ## Features
 
+- **Paint the terrain.** A Vision 3D button opens a palette of ready-made brushes (plateau, ravine, sloping bank, water, bridge, tree, eraser). Paint on the map; no settings to learn. Bridges on multi-level scenes and flat water surfaces are handled for you.
 - **Paint the terrain with Regions.** Add the *Terrain: ground elevation* behaviour to any Region and set its elevation. Overlapping areas use a priority value.
 - **Gentle slopes.** Give an area a slope width and its edge eases down (or up) to its elevation: riverbanks no longer behave like cliffs.
 - **Water and bridges.** Mark an area as water: swimmers keep their eyes at the surface. Mark an area as a screen (bridge deck, vault): you see under it, never through it.
@@ -29,7 +32,7 @@ Built for **Foundry VTT V14** (native Regions and Scene Levels).
 
 ## Quick start
 
-1. Draw a Region over the lower (or higher) area — a ravine, a pit, a plateau.
+1. Easiest: click the **Vision 3D** button and paint (see the [user guide](GUIDE.md)). Or draw a Region over the lower (or higher) area — a ravine, a pit, a plateau.
 2. Add the behaviour **Terrain: ground elevation** and enter the ground elevation in scene units (e.g. `-20` for a 20 ft ravine).
 3. Set the scene's level bottom below the lowest ground.
 4. Outside every terrain Region the ground is the scene's base elevation (0 by default; override with the scene flag `flags.vision-relief.base`).
@@ -90,6 +93,7 @@ Conçu pour **Foundry VTT V14** (régions et niveaux natifs).
 
 ### Fonctions
 
+- **Peindre le terrain** : un bouton Vision 3D ouvre une palette de pinceaux prêts à l'emploi (plateau, ravin, berge en pente, eau, pont, arbre, gomme). On peint sur la carte, sans réglage à apprendre. Les ponts sur plusieurs niveaux et la surface plate de l'eau sont gérés tout seuls.
 - **Les pentes douces** : donnez une largeur de pente à une zone et son bord descend (ou monte) en douceur jusqu'à son altitude : une berge ne se comporte plus comme une falaise.
 - **L'eau et les ponts** : une zone marquée « Eau » fait nager les créatures, les yeux au ras de l'eau ; une zone « Écran » (tablier de pont, voûte) laisse voir dessous, jamais au travers.
 - **Le relief se peint avec des régions** : comportement *Relief : altitude du sol*, avec une priorité quand des zones se chevauchent.
@@ -103,7 +107,7 @@ Conçu pour **Foundry VTT V14** (régions et niveaux natifs).
 
 ### Prise en main
 
-1. Dessinez une région sur la zone plus basse (ou plus haute) : ravin, fosse, plateau.
+1. Le plus simple : cliquez sur le bouton **Vision 3D** et peignez (voir le [mode d'emploi](GUIDE.fr.md)). Ou dessinez une région sur la zone plus basse (ou plus haute) : ravin, fosse, plateau.
 2. Ajoutez le comportement **Relief : altitude du sol** et indiquez l'altitude dans l'unité de la scène (ex. `-20` pour un ravin de 6 m en pieds).
 3. Réglez le bas du niveau de la scène sous le sol le plus bas.
 4. Hors des régions, le sol est à l'altitude de base de la scène (0 par défaut ; drapeau `flags.vision-relief.base`).
