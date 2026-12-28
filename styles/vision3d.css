@@ -14,3 +14,12 @@
 .vision3d-palette .v3d-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .vision3d-palette .v3d-btn button { font-size: 12px; line-height: 1.2; padding: 6px 4px; white-space: nowrap; }
 .vision3d-palette .v3d-btn button.actif { border-color: var(--color-border-highlight, #ff6400); }
+/* (1.2) zones créées par le MJ */
+.vision3d-palette .v3d-titre { margin: 2px 0 4px; font-size: 12px; color: var(--color-text-secondary, #b5b3a4); }
+.vision3d-palette .v3d-gomme { margin-top: 10px; }
+.vision3d-palette .v3d-ed { display: inline-grid; place-items: center; width: 20px; height: 20px; min-height: 0; padding: 0; margin-left: 4px; border: none; background: none; font-size: 10px; color: var(--color-text-secondary, #b5b3a4); opacity: 0; vertical-align: middle; }
+.vision3d-palette .v3d-p:hover .v3d-ed, .vision3d-palette .v3d-ed:focus-visible { opacity: 1; }
+.vision3d-palette .v3d-plus { width: 100%; font-size: 12px; padding: 5px 4px; }
+.vision3d-palette .v3d-form { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 5px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
+.vision3d-palette .v3d-form .v3d-ligne { display: grid; grid-template-columns: 1fr 58px auto; gap: 6px; align-items: center; }
+.vision3d-palette .v3d-form input[type="text"], .vision3d-palette .v3d-form select { height: 26px; }
