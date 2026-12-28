@@ -1,4 +1,4 @@
-/* Vision 3D (Terrain Line of Sight) — v1.1.0 — licence MIT, voir LICENSE.
+/* Vision 3D (Terrain Line of Sight) — v1.2.0 — licence MIT, voir LICENSE.
  * Code écrit avec l'assistance d'une IA (Claude, Anthropic), testé et validé par l'auteur.
  * Le relief défini par des régions (comportement « Relief : altitude du sol ») cache ce qui est en contrebas ou en retrait.
  * Inspiré du comportement d'Elevated Vision (caewok, https://github.com/caewok/fvtt-elevated-vision) ; code écrit à neuf, aucun extrait repris.
@@ -193,9 +193,12 @@ function rayonCache(ox, oy, dx, dy, E, portee, Hc = 0, rT = 0) {
     if (d1 > 0.5) { const a = Math.max(d0, 0.5);
       // Zone noire = là où les yeux d'une créature qui s'y tiendrait ne croisent pas ceux de l'observateur : exactement la règle des tokens.
       // (créature de taille M ; elle se penche aussi d'une demi-case vers l'observateur)
-      const hT = h + (SC.w?.[k] ? Math.min(Hc, HcEau) : Hc);   // les yeux d'une créature qui se tiendrait là (qui nagerait, sur l'eau)
+      /* (1.2) Case d'arbre (ou de tablier) : on voit sa cime et sa face tournée vers nous, seul ce qui est derrière est caché.
+         La case n'est donc jamais noircie par le feuillage ; seul un relief plus haut que sa cime peut la cacher. */
+      const cime = SC.eb && SC.eb[k] === SC.eb[k] && SC.eh[k] - E > h ? SC.eh[k] - E : null;
+      const hT = cime ?? h + (SC.w?.[k] ? Math.min(Hc, HcEau) : Hc);   // les yeux d'une créature qui se tiendrait là (qui nagerait, sur l'eau)
       const maxP = maxAvant(a - rT);
-      if (ecr.length && bloque(a, d1, hT)) cacher(a, d1);
+      if (cime === null && ecr.length && bloque(a, d1, hT)) cacher(a, d1);
       else if (maxP === -Infinity) montrer();
       else if (hT < 0) { const dV = maxP < 0 ? hT / maxP + rT : Infinity;   // visible au-delà de dV (la créature se penche aussi de rT vers l'observateur)
         if (dV <= a + 0.5) montrer(); else if (dV >= d1) cacher(a, d1); else { cacher(a, dV); montrer(); } }
@@ -250,7 +253,10 @@ const planifier = () => { if (!voileRAF) voileRAF = requestAnimationFrame(dessin
 const rafraichir = () => { Sol.ver++; if (canvas.ready) canvas.perception.update({ refreshVision: true }); planifier(); };
 
 /* ── Altitude automatique : les tokens prennent l'altitude du sol, sauf s'ils volent ── */
-async function poser(td, opts = {}) { if (!game.users.activeGM?.isSelf || !td?.parent) return; const S = solPour(td.parent, td.level ?? td._source?.level); if (!S?.actif) return;
+/* (1.2) attendre la fin du déplacement animé : une altitude écrite pendant l'animation est écrasée par la fin du mouvement */
+async function finMouvement(td) { const t = td?.object; if (!t) return; try { await t.movementAnimationPromise; } catch (e) {}
+  for (let n = 0; n < 50 && t.animationContexts?.size; n++) await new Promise(r => setTimeout(r, 100)); }
+async function poser(td, opts = {}) { if (!game.users.activeGM?.isSelf || !td?.parent) return; await finMouvement(td); const S = solPour(td.parent, td.level ?? td._source?.level); if (!S?.actif) return;
   const gs = td.parent.grid?.size ?? canvas.grid.size, x = (opts.x ?? td.x) + td.width * gs / 2, y = (opts.y ?? td.y) + td.height * gs / 2, e = opts.elevation ?? td.elevation, g = solA(x, y, S);
   if (g === null) return;
   /* Descente à pied sous le plancher du niveau (bas d'une berge, entrée dans l'eau) : on passe au niveau du dessous, sans chute */
@@ -264,8 +270,26 @@ async function poser(td, opts = {}) { if (!game.users.activeGM?.isSelf || !td?.p
   if (lv && Number.isFinite(haut) && g >= haut - 1e-3 && !vole(td) && (e <= g + 1e-3 || pied)) {
     const dessus = sc.levels.find(l => l !== lv && Math.abs(Number(l.elevation?.bottom) - haut) < 1e-3 && g < Number(l.elevation?.top ?? Infinity));
     if (dessus) return td.update({ elevation: g, level: dessus.id }, { [ID]: true, animate: false }); }
-  if (e < g - 1e-3 || (e > g + 1e-3 && !vole(td) && (opts.creation || pied))) await td.update({ elevation: g }, { [ID]: true, animate: false });   /* on monte et on descend les pentes en marchant */
+  const trou = Number.isFinite(bas) && g < bas - M - 1e-3;   /* (1.2) sous le plancher sans niveau en dessous (carte sans niveaux) : on descend au fond de l'eau ou du ravin */
+  if (e < g - 1e-3 || (e > g + 1e-3 && !vole(td) && (opts.creation || pied || trou))) await td.update({ elevation: g }, { [ID]: true, animate: false });   /* on monte et on descend les pentes en marchant */
 }
+
+/* ── (1.2) Sous l'eau : un token dans l'eau (peinte ou région « eau »), à la surface ou plus bas, prend l'effet « immergé » de Token Magic FX ── */
+const IMMERGE = "immergé";
+const effetImmerge = () => [
+  { filterType: "distortion", filterId: IMMERGE, maskPath: "modules/tokenmagic/fx/assets/distortion-1.png", maskSpriteScaleX: 5, maskSpriteScaleY: 5, padding: 20,
+    animated: { maskSpriteX: { active: true, speed: 0.05, animType: "move" }, maskSpriteY: { active: true, speed: 0.07, animType: "move" } } },
+  { filterType: "flood", filterId: IMMERGE, time: 0, color: 0x0020bb, billowy: 0.43, tintIntensity: 0.72, glint: 0.31, scale: 70, padding: 10,
+    animated: { time: { active: true, speed: 0.0006, animType: "move" } } } ];
+function dansLEau(td) { const S = solPour(td.parent, td.level ?? td._source?.level); if (!S?.actif || !S.w) return false;
+  const gs = td.parent.grid?.size ?? canvas.grid.size, i = Math.floor((td.x + td.width * gs / 2 - S.sx) / S.pas), j = Math.floor((td.y + td.height * gs / 2 - S.sy) / S.pas);
+  if (i < 0 || j < 0 || i >= S.nx || j >= S.ny) return false; const k = j * S.nx + i; return !!S.w[k] && td.elevation <= S.h[k] + 1e-3; }
+async function immerger(td) { await finMouvement(td); const TM = globalThis.TokenMagic, t = td?.object;
+  if (!TM || !t || td.parent !== canvas.scene || !game.users.activeGM?.isSelf || !game.settings.get(ID, "immersion")) return;
+  const veut = dansLEau(td), a = TM.hasFilterId(t, IMMERGE);
+  if (veut && !a) await TM.addUpdateFilters(t, effetImmerge()); else if (!veut && a) await TM.deleteFilters(t, IMMERGE); }
+let immT = null;
+const toutImmerger = () => { clearTimeout(immT); immT = setTimeout(() => { for (const td of canvas.scene?.tokens ?? []) immerger(td).catch(e => console.warn(`${ID} |`, e)); }, 700); };
 
 /* Filet de sécurité : si Foundry n'a pas chargé nos traductions (module mis à jour sans relancer le monde), on les charge nous-mêmes. */
 Hooks.once("i18nInit", () => { if (!game.i18n.has("VISIONRELIEF.Behavior.pente.label")) fetch(`modules/${ID}/lang/${game.i18n.lang === "fr" ? "fr" : "en"}.json`)
@@ -287,6 +311,7 @@ Hooks.once("init", () => {
   CONFIG.RegionBehavior.typeIcons[TYPE] = "fa-solid fa-mountain";
   game.settings.register(ID, "yeux", { name: "VISIONRELIEF.Settings.yeux.name", hint: "VISIONRELIEF.Settings.yeux.hint", scope: "world", config: true, type: Number, default: 1.5, onChange: () => rafraichir() });
   game.settings.register(ID, "voile", { name: "VISIONRELIEF.Settings.voile.name", hint: "VISIONRELIEF.Settings.voile.hint", scope: "world", config: true, type: Boolean, default: true, onChange: () => planifier() });
+  game.settings.register(ID, "immersion", { name: "VISIONRELIEF.Settings.immersion.name", hint: "VISIONRELIEF.Settings.immersion.hint", scope: "world", config: true, type: Boolean, default: true, onChange: () => toutImmerger() });
   game.settings.register(ID, "opacite", { name: "VISIONRELIEF.Settings.opacite.name", hint: "VISIONRELIEF.Settings.opacite.hint", scope: "client", config: true, type: Number, default: 1, onChange: () => planifier() });
 });
 
@@ -306,7 +331,19 @@ Hooks.once("setup", () => {
       /* Cartes à niveaux : un relief bien plus bas que le plancher du niveau est un trou (rivière, gouffre) : on tombe sur le niveau du dessous */
       if (!vole(this) && aPied(e - g, this, pos.x, pos.y, S)) return { ...(s ?? {}), elevation: e, level: s?.level ?? null };   // on y descend en marchant : le changement de niveau se fait sans chute (voir poser)
       if (s) { const dessous = sc.levels.find(l => l !== lv && Number(l.elevation?.bottom) <= g + 1e-3 && g < Number(l.elevation?.top ?? Infinity));
-        if (dessous) return { ...s, elevation: g, level: dessous }; } } catch (e) { console.warn(`${ID} |`, e); } return s; };
+        if (dessous) return { ...s, elevation: g, level: dessous }; }
+      /* (1.2) Pas de niveau en dessous (carte sans niveaux) : le token descend quand même au fond de l'eau ou du ravin peint */
+      if (!vole(this)) return { ...(s ?? {}), elevation: g, level: s?.level ?? null }; } catch (e) { console.warn(`${ID} |`, e); } return s; };
+  /* (1.2) Un token plus bas que le sol de son niveau (dans l'eau, au fond d'un ravin peint) reste dessiné au-dessus du fond de carte :
+     sans cela, sur une carte sans niveaux, il passait sous l'image. Son altitude réelle (-10 ft…) ne change pas. */
+  const plancher = function (wrapped, ...args) { const v = wrapped(...args); try { const td = this.document, lv = td?.level ? td.parent?.levels?.get?.(td.level) : null, bas = Number(lv?.elevation?.bottom);
+      if (this.mesh && Number.isFinite(bas) && this.mesh.elevation < bas) this.mesh.elevation = bas; } catch (e) { console.warn(`${ID} |`, e); } return v; };
+  if (LW) LW.register(ID, "foundry.canvas.placeables.Token.prototype._refreshElevation", plancher, "WRAPPER");
+  else { const P = foundry.canvas.placeables.Token.prototype, o = P._refreshElevation; if (o) P._refreshElevation = function (...a) { return plancher.call(this, o.bind(this), ...a); }; }
+  /* D'autres modules (ex. Better Levels) remettent l'altitude d'affichage de tous les tokens à chaque rafraîchissement : on repasse après eux */
+  const auPlancher = () => { for (const tk of canvas.tokens?.placeables ?? []) { try { const td = tk.document, lv = td?.level ? td.parent?.levels?.get?.(td.level) : null, bas = Number(lv?.elevation?.bottom);
+      if (tk.mesh && !tk.mesh.destroyed && Number.isFinite(bas) && tk.mesh.elevation < bas) tk.mesh.elevation = bas; } catch (e) {} } };
+  Hooks.once("ready", () => { Hooks.on("refreshToken", auPlancher); Hooks.on("canvasReady", () => setTimeout(auPlancher, 0)); });
   if (LW) { LW.register(ID, "foundry.canvas.placeables.Token.prototype.isVisible", masquer, "WRAPPER");
     if (CONFIG.Token.documentClass.prototype._findSupportingSurface) LW.register(ID, "CONFIG.Token.documentClass.prototype._findSupportingSurface", sol, "WRAPPER"); }
   else { const P = foundry.canvas.placeables.Token.prototype, d = Object.getOwnPropertyDescriptor(P, "isVisible");
@@ -326,10 +363,16 @@ Hooks.on("createToken", (td) => POS.set(td.id, { x: td.x, y: td.y }));
 Hooks.on("updateToken", (td, ch, o) => { if (td.parent !== canvas.scene) return; if (("x" in ch || "y" in ch || "elevation" in ch) && !o?.[ID]) setTimeout(() => poser(td).catch(() => {}), 400); planifier(); });
 Hooks.on("createToken", (td) => { if (td.parent === canvas.scene) setTimeout(() => poser(td, { creation: true }).catch(() => {}), 400); });
 Hooks.on("controlToken", () => planifier());
+/* l'effet « immergé » suit le token : après l'altitude automatique, à la création, au chargement de la scène et quand le terrain change */
+Hooks.on("updateToken", (td, ch) => { if ("x" in ch || "y" in ch || "elevation" in ch || "level" in ch) setTimeout(() => immerger(td).catch(() => {}), 900); });
+Hooks.on("createToken", (td) => setTimeout(() => immerger(td).catch(() => {}), 1200));
+Hooks.on("canvasReady", () => toutImmerger());
+Hooks.on("updateScene", (sc, ch) => { if (sc === canvas.scene && foundry.utils.hasProperty(ch, `flags.${ID}`)) toutImmerger(); });
+for (const h of ["createRegion", "updateRegion", "deleteRegion", "updateRegionBehavior"]) Hooks.on(h, () => toutImmerger());
 Hooks.on("sightRefresh", () => planifier());
 Hooks.on("refreshToken", (t) => { if (t.isPreview || t.animationContexts?.size || t._animation) planifier(); });
 
-globalThis.visionRelief = { solA, reconstruire, rafraichir, voitRelief, cacheParRelief, observateurs, oeil, ligneLibre, yeux, taille, etat: () => ({ ...Sol, h: undefined }) };
+globalThis.visionRelief = { poser, solA, reconstruire, rafraichir, voitRelief, cacheParRelief, observateurs, oeil, ligneLibre, yeux, taille, etat: () => ({ ...Sol, h: undefined }) };
 Hooks.on("canvasPan", () => planifier());   // le flou suit le zoom
 
 /* Outils de diagnostic (console) : VisionRelief.rayon(token, x, y) → tronçons cachés le long du rayon vers (x, y) */

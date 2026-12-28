@@ -134,20 +134,40 @@ export function pentesPeintes(S, masque) {
 /* Les pinceaux de la palette, avec leur hauteur par défaut (pieds ou mètres) relative au sol du niveau. */
 export const PINCEAUX = [
   { id: "plateau", couleur: 0xc9a46a, defaut: (pieds) => pieds ? 10 : 3 },
+  { id: "superieur", couleur: 0xe0cc9c, defaut: (pieds) => pieds ? 20 : 6 },   /* (1.2) étage, toit, haut de falaise */
   { id: "ravin", couleur: 0x8a5a44, defaut: (pieds) => pieds ? -20 : -6 },
   { id: "pente", couleur: 0xb8b072, defaut: () => null },
   { id: "eau", couleur: 0x4f8fb8, defaut: (pieds) => pieds ? -10 : -3 },
-  { id: "pont", couleur: 0x9c8f80, defaut: () => null },
+  { id: "pont", couleur: 0x8e7cc3, defaut: () => null },
   { id: "arbre", couleur: 0x5f8a4e, defaut: (pieds) => pieds ? 12 : 3.6 },
   { id: "gomme", couleur: 0xffffff, defaut: () => null },
 ];
+
+/* Couleur de la teinte selon la hauteur par rapport au sol du niveau : plus c'est haut, plus c'est clair ; plus c'est profond, plus c'est sombre.
+   Les niveaux supérieurs (falaises, toits, étages) se distinguent ainsi d'un coup d'œil. */
+const mix = (a, b, t) => { const c = (s) => [(s >> 16) & 255, (s >> 8) & 255, s & 255], A = c(a), B = c(b);
+  return A.reduce((v, x, i) => (v << 8) | Math.round(x + (B[i] - x) * t), 0); };
+export function teinteHauteur(dh, pieds = true) {
+  const ft = pieds ? dh : dh / 0.3048;
+  if (Math.abs(ft) < 0.1) return 0x8e7cc3;   /* au ras du sol : tablier de pont */
+  const t = Math.min(1, Math.max(0, (Math.abs(ft) - 5) / 25));   /* écart bien visible entre +10, +20 et +30 ft */
+  return ft > 0 ? mix(0xb8935c, 0xf2e6c8, t) : mix(0x9a6650, 0x4a2a22, t);
+}
+
+/* Zones créées par le MJ : un nom, un comportement (sol, eau, feuillage) et une hauteur. */
+export const TYPES_ZONE = ["sol", "eau", "arbre"];
+export function zoneValide(z) {
+  return !!z && typeof z.id === "string" && typeof z.nom === "string" && z.nom.trim() !== "" && TYPES_ZONE.includes(z.type) && Number.isFinite(Number(z.h));
+}
+/* Le pinceau intégré qui fait le même travail qu'une zone créée */
+export const pinceauDeZone = (z) => z.type === "sol" ? "plateau" : z.type;
 
 /* Ce qu'écrit un pinceau : sur le niveau courant, sur le niveau juste en dessous (écran du pont), et dans le calque d'arbres. */
 export function opsPinceau(id, hauteur, { base = 0, dessous = false, pieds = true } = {}) {
   const o = { courant: [], dessous: [], ecrans: [] }, H = Number(hauteur), d = PINCEAUX.find(p => p.id === id)?.defaut(pieds);
   const haut = Number.isFinite(H) ? H : d;
   switch (id) {
-    case "plateau": case "ravin": o.courant.push({ type: "sol", h: base + haut }); break;
+    case "plateau": case "superieur": case "ravin": o.courant.push({ type: "sol", h: base + haut }); break;
     case "eau": o.courant.push({ type: "eau", h: base + haut }); break;
     case "pente": o.courant.push({ type: "pente" }); break;
     case "pont": o.courant.push({ type: "sol", h: base }); if (dessous) o.dessous.push({ type: "ecran", eb: base - (pieds ? 6 : 1.8), eh: base }); break;
