@@ -1,4 +1,4 @@
-/* Vision en relief (Terrain Line of Sight) — v1.0.0 — licence MIT, voir LICENSE.
+/* Vision en relief (Terrain Line of Sight) — v1.0.1 — licence MIT, voir LICENSE.
  * Code écrit avec l'assistance d'une IA (Claude, Anthropic), testé et validé par l'auteur.
  * Le relief défini par des régions (comportement « Relief : altitude du sol ») cache ce qui est en contrebas ou en retrait.
  * Inspiré du comportement d'Elevated Vision (caewok, https://github.com/caewok/fvtt-elevated-vision) ; code écrit à neuf, aucun extrait repris.
@@ -16,27 +16,43 @@ const multiNiveaux = () => (canvas.scene?.levels?.size ?? 1) > 1;
 function memeNiveau(doc) { if (!multiNiveaux()) return true; const l = doc?.level ?? doc?._source?.level; return !l || l === niveauId(); }   // cartes à niveaux : seul le niveau affiché compte
 function surCeNiveau(r) { const L = r.levels; const n = L?.size ?? L?.length ?? 0; if (!n || !multiNiveaux()) return true; return L.has ? L.has(niveauId()) : L.includes(niveauId()); }
 function verifierNiveau() { if (Sol.niveau !== niveauId()) reconstruire(); }
-function reliefs() { const out = []; for (const r of canvas.scene?.regions ?? []) if (surCeNiveau(r)) for (const b of r.behaviors) if (b.type === TYPE && !b.disabled) out.push({ r, alt: Number(b.system.altitude) || 0, prio: Number(b.system.priorite) || 0 }); return out; }
-function reconstruire() {
-  const L = reliefs(); Sol.niveau = niveauId(); Sol.ver++; Sol.actif = L.length > 0; Sol.h = null; if (!Sol.actif || !canvas.ready) return;
-  const d = canvas.dimensions; Sol.pas = Math.max(4, canvas.grid.size / 5); Sol.sx = d.sceneX; Sol.sy = d.sceneY;
-  Sol.nx = Math.ceil(d.sceneWidth / Sol.pas); Sol.ny = Math.ceil(d.sceneHeight / Sol.pas);
-  const lv = canvas.level, fb = lv?.getFlag?.(ID, "base") ?? canvas.scene.getFlag(ID, "base");   // sol hors régions : drapeau du niveau, de la scène, sinon le bas du niveau (cartes à niveaux) ou 0
-  Sol.base = Number(fb ?? (multiNiveaux() ? (lv?.elevation?.base ?? lv?.elevation?.bottom ?? 0) : 0)) || 0; Sol.h = new Float32Array(Sol.nx * Sol.ny).fill(Sol.base); Sol.min = Sol.base;
+function reliefsDe(scene, lvId) { const multi = (scene?.levels?.size ?? 1) > 1, out = [];
+  for (const r of scene?.regions ?? []) { const L = r.levels, n = L?.size ?? L?.length ?? 0;
+    if (n && multi && lvId && !(L.has ? L.has(lvId) : L.includes(lvId))) continue;
+    for (const b of r.behaviors) if (b.type === TYPE && !b.disabled) out.push({ r, alt: Number(b.system.altitude) || 0, prio: Number(b.system.priorite) || 0 }); }
+  return out; }
+function reliefs() { return reliefsDe(canvas.scene, niveauId()); }
+/* Carte du sol d'une scène et d'un niveau donnés (pas forcément ceux affichés) : un token sur un autre niveau ou une autre scène
+   garde son vrai sol (sinon dnd5e le croit en train de tomber). */
+function construireSol(scene, lvId) {
+  const L = reliefsDe(scene, lvId), S = { actif: L.length > 0, h: null, pas: 10, sx: 0, sy: 0, nx: 0, ny: 0, base: 0, min: 0 };
+  if (!S.actif || !scene) return S;
+  const d = scene.dimensions, gs = scene.grid?.size ?? 100; S.pas = Math.max(4, gs / 5); S.sx = d.sceneX; S.sy = d.sceneY;
+  S.nx = Math.ceil(d.sceneWidth / S.pas); S.ny = Math.ceil(d.sceneHeight / S.pas);
+  const multi = (scene.levels?.size ?? 1) > 1, lv = lvId ? scene.levels?.get?.(lvId) : null, fb = lv?.getFlag?.(ID, "base") ?? scene.getFlag(ID, "base");   // sol hors régions : drapeau du niveau, de la scène, sinon le bas du niveau (cartes à niveaux) ou 0
+  S.base = Number(fb ?? (multi ? (lv?.elevation?.base ?? lv?.elevation?.bottom ?? 0) : 0)) || 0; S.h = new Float32Array(S.nx * S.ny).fill(S.base); S.min = S.base;
   L.sort((a, b) => a.prio - b.prio || a.alt - b.alt);   // la priorité la plus haute est appliquée en dernier : elle l'emporte
   for (const { r, alt } of L) { const tree = r.polygonTree; const bb = r.bounds ?? r.object?.bounds;
-    const i0 = bb ? Math.max(0, Math.floor((bb.x - Sol.sx) / Sol.pas)) : 0, i1 = bb ? Math.min(Sol.nx - 1, Math.ceil((bb.right - Sol.sx) / Sol.pas)) : Sol.nx - 1;
-    const j0 = bb ? Math.max(0, Math.floor((bb.y - Sol.sy) / Sol.pas)) : 0, j1 = bb ? Math.min(Sol.ny - 1, Math.ceil((bb.bottom - Sol.sy) / Sol.pas)) : Sol.ny - 1;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = Sol.sx + (i + 0.5) * Sol.pas, y = Sol.sy + (j + 0.5) * Sol.pas;
-      if (tree ? tree.testPoint({ x, y }) : r.testPoint({ x, y, elevation: alt })) { Sol.h[j * Sol.nx + i] = alt; if (alt < Sol.min) Sol.min = alt; } } }
+    const i0 = bb ? Math.max(0, Math.floor((bb.x - S.sx) / S.pas)) : 0, i1 = bb ? Math.min(S.nx - 1, Math.ceil((bb.right - S.sx) / S.pas)) : S.nx - 1;
+    const j0 = bb ? Math.max(0, Math.floor((bb.y - S.sy) / S.pas)) : 0, j1 = bb ? Math.min(S.ny - 1, Math.ceil((bb.bottom - S.sy) / S.pas)) : S.ny - 1;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = S.sx + (i + 0.5) * S.pas, y = S.sy + (j + 0.5) * S.pas;
+      if (tree ? tree.testPoint({ x, y }) : r.testPoint({ x, y, elevation: alt })) { S.h[j * S.nx + i] = alt; if (alt < S.min) S.min = alt; } } }
+  return S;
 }
-function solA(x, y) { if (!Sol.h) return null; const i = Math.floor((x - Sol.sx) / Sol.pas), j = Math.floor((y - Sol.sy) / Sol.pas);
-  if (i < 0 || j < 0 || i >= Sol.nx || j >= Sol.ny) return Sol.base; return Sol.h[j * Sol.nx + i]; }
+const SOLS = new Map();
+function solPour(scene, lvId) { if (!scene) return null; if (scene === canvas.scene && (lvId ?? null) === niveauId() && Sol.niveau === niveauId()) return Sol;
+  const k = `${scene.id}|${lvId ?? ""}`; let S = SOLS.get(k); if (!S) { S = construireSol(scene, lvId); SOLS.set(k, S); } return S; }
+function reconstruire() {
+  SOLS.clear(); const S = canvas.ready ? construireSol(canvas.scene, niveauId()) : { actif: false, h: null };
+  Object.assign(Sol, S, { niveau: niveauId() }); Sol.ver++; if (!Sol.actif) Sol.h = null;
+}
+function solA(x, y, S = Sol) { if (!S?.h) return null; const i = Math.floor((x - S.sx) / S.pas), j = Math.floor((y - S.sy) / S.pas);
+  if (i < 0 || j < 0 || i >= S.nx || j >= S.ny) return S.base; return S.h[j * S.nx + i]; }
 
 /* ── Hauteurs des créatures (unités de la scène) ── */
 function yeux(t) { const f = t.document.getFlag(ID, "yeux"); const m = Number.isFinite(Number(f)) && f !== null && f !== undefined && f !== "" ? Number(f) : (game.settings.get(ID, "yeux") * (TAILLE[t.actor?.system?.traits?.size] ?? 1)); return m * M_EN_UNITES(); }
 function taille(t) { return yeux(t) * 1.2; }   // 1,50 m d'yeux → 1,80 m de haut
-function vole(t) { const a = t.actor, mv = a?.system?.attributes?.movement ?? {}; return !!(mv.hover || (mv.speeds?.fly ?? mv.fly) > 0 && !a.statuses?.has("prone")) || a?.statuses?.has("flying") || t.document.movementAction === "fly"; }
+function vole(t) { t = t?.document ? t : { actor: t?.actor, document: t }; const a = t.actor, mv = a?.system?.attributes?.movement ?? {}; return !!(mv.hover || (mv.speeds?.fly ?? mv.fly) > 0 && !a.statuses?.has("prone")) || a?.statuses?.has("flying") || t.document.movementAction === "fly"; }
 
 /* ── Ligne de vue 3D : bloquée si elle passe sous le sol quelque part ── */
 function oeil(o, vers) { const c = o.center, r = Math.min(o.w, o.h) / 2 * 0.95, dx = vers.x - c.x, dy = vers.y - c.y, n = Math.hypot(dx, dy) || 1, k = Math.min(r, n);
@@ -65,7 +81,8 @@ function sensSansVue(o, t) { const d = canvas.grid.measurePath([o.center, t.cent
 function observateurs() { const out = []; for (const s of canvas.effects?.visionSources ?? []) { const o = s.object; if (s.active && o?.document && o.document.parent === canvas.scene && !o.document.hidden) out.push(o); } return out; }
 
 const cache = new WeakMap();
-function cacheParRelief(t) { verifierNiveau(); if (!Sol.actif || !canvas.scene?.tokenVision || !memeNiveau(t.document)) return false; const obs = observateurs(); if (!obs.length) return false;
+/* Cartes à niveaux : une cible sur un autre niveau visible (berge vue depuis la rivière) est jugée avec le relief du niveau de l'observateur. */
+function cacheParRelief(t) { verifierNiveau(); if (!Sol.actif || !canvas.scene?.tokenVision) return false; const obs = observateurs(); if (!obs.length) return false;
   if (obs.includes(t) || t.controlled) return false;
   const cle = `${Sol.ver}|${t.document.x},${t.document.y},${t.document.elevation}|` + obs.map(o => `${o.id}:${o.document.x},${o.document.y},${o.document.elevation}`).join(";");
   const c = cache.get(t); if (c?.cle === cle) return c.v;
@@ -118,7 +135,8 @@ function dessinerVoile() {
     try { voile.sortLayer = 400; voile.sort = -1e9; canvas.primary.addChild(voile); canvas.primary.sortDirty = true; } catch (e) { canvas.interface.addChild(voile); }
     try {   // bord flou, comme celui des visions de token
       const f = new PIXI.BlurFilter(8, 4, 0.25); f.resolution = 0.25; f.padding = 80; /* flou calculé en quart de résolution : doux et très peu coûteux */ voile.filters = [f]; } catch (e) {} }
-  const lv = canvas.level?.elevation, fond = Number(lv?.base ?? lv?.bottom);   // juste au-dessus du fond du niveau affiché
+  const lv = canvas.level?.elevation; let fond = Number(lv?.base ?? lv?.bottom);   // juste au-dessus du fond du niveau affiché…
+  try { for (const id of canvas.level?.visibility?.levels ?? []) { const b = Number(canvas.scene.levels.get(id)?.elevation?.bottom); if (Number.isFinite(b) && b > fond) fond = b; } } catch (e) {}   /* …et des niveaux supérieurs visibles depuis lui (berges vues depuis la rivière) */
   const fl = voile.filters?.[0]; if (fl) { fl.blur = Math.max(3, canvas.grid.size * 0.6 * (canvas.stage.scale.x || 1)); fl.padding = fl.blur * 4; }   // flou doux d'environ 2/3 de case (6 passes), quel que soit le zoom
   voile.elevation = Number.isFinite(fond) ? Math.max(Sol.min, fond) : Sol.min; voile.clear();
   voile.beginFill(0x000000, Math.max(0, Math.min(1, game.settings.get(ID, "opacite"))));
@@ -150,10 +168,10 @@ const planifier = () => { if (!voileRAF) voileRAF = requestAnimationFrame(dessin
 const rafraichir = () => { Sol.ver++; if (canvas.ready) canvas.perception.update({ refreshVision: true }); planifier(); };
 
 /* ── Altitude automatique : les tokens prennent l'altitude du sol, sauf s'ils volent ── */
-async function poser(td, opts = {}) { verifierNiveau(); if (!Sol.actif || !game.users.activeGM?.isSelf || !memeNiveau(td)) return; const t = td.object; if (!t) return;
-  const x = (opts.x ?? td.x) + td.width * canvas.grid.size / 2, y = (opts.y ?? td.y) + td.height * canvas.grid.size / 2, e = opts.elevation ?? td.elevation, g = solA(x, y);
+async function poser(td, opts = {}) { if (!game.users.activeGM?.isSelf || !td?.parent) return; const S = solPour(td.parent, td.level ?? td._source?.level); if (!S?.actif) return;
+  const gs = td.parent.grid?.size ?? canvas.grid.size, x = (opts.x ?? td.x) + td.width * gs / 2, y = (opts.y ?? td.y) + td.height * gs / 2, e = opts.elevation ?? td.elevation, g = solA(x, y, S);
   if (g === null) return;
-  if (e < g - 1e-3 || (e > g + 1e-3 && !vole(t) && opts.creation)) await td.update({ elevation: g }, { [ID]: true, animate: false });
+  if (e < g - 1e-3 || (e > g + 1e-3 && !vole(td) && opts.creation)) await td.update({ elevation: g }, { [ID]: true, animate: false });
 }
 
 /* Filet de sécurité : si Foundry n'a pas chargé nos traductions (module mis à jour sans relancer le monde), on les charge nous-mêmes. */
@@ -178,9 +196,13 @@ Hooks.once("init", () => {
 Hooks.once("setup", () => {
   const LW = globalThis.libWrapper;
   const masquer = function (wrapped, ...args) { const v = wrapped(...args); if (!v) return v; try { if (cacheParRelief(this)) return false; } catch (e) { console.warn(`${ID} |`, e); } return v; };
-  const sol = function (wrapped, opts = {}) { const s = wrapped(opts); try { if (this.parent !== canvas.scene) return s; verifierNiveau(); if (!Sol.actif || !memeNiveau(this)) return s; const pos = opts?.position ?? this._source, gs = canvas.grid.size;
-      const g = solA((pos.x ?? this.x) + (this.width ?? 1) * gs / 2, (pos.y ?? this.y) + (this.height ?? 1) * gs / 2), e = pos.elevation ?? this.elevation;
-      if (g !== null && g <= e + 1e-3 && (!s || g > s.elevation)) return { ...(s ?? {}), elevation: g, level: s?.level ?? null }; } catch (e) { console.warn(`${ID} |`, e); } return s; };
+  const sol = function (wrapped, opts = {}) { const s = wrapped(opts); try { const pos = opts?.position ?? this._source, S = solPour(this.parent, pos.level ?? this._source?.level ?? this.level); if (!S?.actif) return s;
+      const gs = this.parent?.grid?.size ?? canvas.grid.size, g = solA((pos.x ?? this.x) + (this.width ?? 1) * gs / 2, (pos.y ?? this.y) + (this.height ?? 1) * gs / 2, S), e = pos.elevation ?? this.elevation;
+      if (g !== null && g <= e + 1e-3 && (!s || g > s.elevation)) return { ...(s ?? {}), elevation: g, level: s?.level ?? null };
+      /* Cartes à niveaux : un relief plus bas que le plancher du niveau est un trou (rivière, gouffre) : on tombe sur le niveau du dessous */
+      const sc = this.parent, lv = sc?.levels?.get?.(pos.level ?? this._source?.level ?? this.level), bas = Number(lv?.elevation?.bottom);
+      if (g !== null && s && g < s.elevation - 1e-3 && Number.isFinite(bas) && g < bas - 1e-3) { const dessous = sc.levels.find(l => l !== lv && Number(l.elevation?.bottom) <= g + 1e-3 && g < Number(l.elevation?.top ?? Infinity));
+        if (dessous) return { ...s, elevation: g, level: dessous }; } } catch (e) { console.warn(`${ID} |`, e); } return s; };
   if (LW) { LW.register(ID, "foundry.canvas.placeables.Token.prototype.isVisible", masquer, "WRAPPER");
     if (CONFIG.Token.documentClass.prototype._findSupportingSurface) LW.register(ID, "CONFIG.Token.documentClass.prototype._findSupportingSurface", sol, "WRAPPER"); }
   else { const P = foundry.canvas.placeables.Token.prototype, d = Object.getOwnPropertyDescriptor(P, "isVisible");
@@ -191,8 +213,8 @@ Hooks.once("setup", () => {
 Hooks.on("canvasReady", () => { reconstruire(); voile = null; rafraichir(); });
 Hooks.on("canvasTearDown", () => { try { voile?.destroy(); } catch (e) {} voile = null; });
 for (const h of ["createRegion", "updateRegion", "deleteRegion", "createRegionBehavior", "updateRegionBehavior", "deleteRegionBehavior"])
-  Hooks.on(h, (doc) => { const sc = doc.parent?.parent ?? doc.parent; if (sc && sc !== canvas.scene && doc.parent !== canvas.scene) return; setTimeout(() => { reconstruire(); rafraichir(); }, 50); });
-Hooks.on("updateScene", (sc, ch) => { if (sc === canvas.scene && foundry.utils.hasProperty(ch, `flags.${ID}`)) { reconstruire(); rafraichir(); } });
+  Hooks.on(h, (doc) => { SOLS.clear(); const sc = doc.parent?.parent ?? doc.parent; if (sc && sc !== canvas.scene && doc.parent !== canvas.scene) return; setTimeout(() => { reconstruire(); rafraichir(); }, 50); });
+Hooks.on("updateScene", (sc, ch) => { if (foundry.utils.hasProperty(ch, `flags.${ID}`) || ch.levels) SOLS.clear(); if (sc === canvas.scene && foundry.utils.hasProperty(ch, `flags.${ID}`)) { reconstruire(); rafraichir(); } });
 Hooks.on("updateToken", (td, ch, o) => { if (td.parent !== canvas.scene) return; if (("x" in ch || "y" in ch || "elevation" in ch) && !o?.[ID]) setTimeout(() => poser(td).catch(() => {}), 400); planifier(); });
 Hooks.on("createToken", (td) => { if (td.parent === canvas.scene) setTimeout(() => poser(td, { creation: true }).catch(() => {}), 400); });
 Hooks.on("controlToken", () => planifier());
