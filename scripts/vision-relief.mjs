@@ -1,4 +1,4 @@
-/* Vision 3D (Terrain Line of Sight) — v1.0.4 — licence MIT, voir LICENSE.
+/* Vision 3D (Terrain Line of Sight) — v1.0.5 — licence MIT, voir LICENSE.
  * Code écrit avec l'assistance d'une IA (Claude, Anthropic), testé et validé par l'auteur.
  * Le relief défini par des régions (comportement « Relief : altitude du sol ») cache ce qui est en contrebas ou en retrait.
  * Inspiré du comportement d'Elevated Vision (caewok, https://github.com/caewok/fvtt-elevated-vision) ; code écrit à neuf, aucun extrait repris.
@@ -312,6 +312,7 @@ Hooks.on("canvasPan", () => planifier());   // le flou suit le zoom
 /* Outils de diagnostic (console) : VisionRelief.rayon(token, x, y) → tronçons cachés le long du rayon vers (x, y) */
 globalThis.VisionRelief = {
   sol: (t) => solObs(t),
+  voit(o, t) { const So = solObs(o), St = solObs(t); const r = {}; for (const [k, S] of [['obs', So], ['cible', St]]) { if (!S?.h) { r[k] = null; continue; } SC = S; r[k] = voitRelief(o, t); } r.memeSol = So === St; r.cache = cacheParRelief(t); return r; },
   rayon(t, x, y) { const o = observateursVoile().find(q => q.S && Math.hypot(q.x - t.center.x, q.y - t.center.y) < 1) ?? { x: t.center.x, y: t.center.y, r: Math.min(t.w, t.h) / 2 * 0.95, E: t.document.elevation + yeux(t), H: game.settings.get(ID, "yeux") * M_EN_UNITES(), S: solObs(t) };
     SC = o.S; const dx = x - o.x, dy = y - o.y, n = Math.hypot(dx, dy); return { E: o.E, H: o.H, eau: !!SC?.w?.some?.(v => v), iv: rayonCache(o.x + dx / n * o.r, o.y + dy / n * o.r, dx / n, dy / n, o.E, n * 1.5, o.H, canvas.grid.size / 2 * 0.95) }; }
 };
