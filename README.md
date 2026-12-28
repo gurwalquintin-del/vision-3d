@@ -11,6 +11,8 @@ Built for **Foundry VTT V14** (native Regions and Scene Levels).
 ## Features
 
 - **Paint the terrain with Regions.** Add the *Terrain: ground elevation* behaviour to any Region and set its elevation. Overlapping areas use a priority value.
+- **Gentle slopes.** Give an area a slope width and its edge eases down (or up) to its elevation: riverbanks no longer behave like cliffs.
+- **Water and bridges.** Mark an area as water: swimmers keep their eyes at the surface. Mark an area as a screen (bridge deck, vault): you see under it, never through it.
 - **Tokens stand on the ground.** Tokens placed or moved onto a terrain area take its elevation, except flying creatures. With D&D 5e, the system's falling rules land on the terrain instead of the level floor.
 - **Real 3D line of sight.** Two creatures see each other when a line between their eyes clears the terrain. Each leans to the edge of its space toward the other. The rule is symmetric: if one sees the other, the other sees it too.
 - **Hidden creatures disappear** for the players who cannot see them. Walls, lights and non-sight senses (tremorsense, blindsight, truesight-like modes) are untouched.
@@ -77,6 +79,8 @@ Conçu pour **Foundry VTT V14** (régions et niveaux natifs).
 
 ### Fonctions
 
+- **Les pentes douces** : donnez une largeur de pente à une zone et son bord descend (ou monte) en douceur jusqu'à son altitude : une berge ne se comporte plus comme une falaise.
+- **L'eau et les ponts** : une zone marquée « Eau » fait nager les créatures, les yeux au ras de l'eau ; une zone « Écran » (tablier de pont, voûte) laisse voir dessous, jamais au travers.
 - **Le relief se peint avec des régions** : comportement *Relief : altitude du sol*, avec une priorité quand des zones se chevauchent.
 - **Les tokens se posent sur le sol**, sauf ceux qui volent. Avec D&D 5e, la chute du système s'arrête sur le relief.
 - **Vraie ligne de vue en 3D**, d'yeux à yeux, chaque créature se penchant au bord de sa case. La règle est réciproque.

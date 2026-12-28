@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2 — 2026-12-28
+- Water: a terrain area can be marked as water. A non-flying creature there swims, with its eyes just above the surface: it sees less far and is harder to see.
+- Screens: a terrain area can be a suspended slab (bridge deck, vault) with a thickness. Sight and movement pass beneath it, but not through it, for tokens and for the shadow.
+- Gentle slopes: a terrain area can ease from its edge to its elevation over a chosen width (riverbank, embankment). Tokens walk up and down slopes and small steps (up to 5 ft) without falling.
+- Shadow: a creature's own patch of ground no longer hides it (the shadow on water and low ground now matches token visibility).
+- Reciprocity across levels: between two levels, the line of sight must be clear in the terrain of both, so if you see a token it always sees you (unless it is hidden by a Stealth check).
+- Scene Levels: sight and shadow are computed with the terrain of each viewer's own level.
+
 ## 1.0.1 — 2026-12-28
 - Scene Levels: each token now uses the terrain of its own level and scene, even when another level or scene is displayed (no more false "Falling" status on tokens elsewhere).
 - Scene Levels: terrain lower than the level floor (a river, a chasm) is a hole — a token stepping into it falls to the level below, with D&D 5e fall damage.
