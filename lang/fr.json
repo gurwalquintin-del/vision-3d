@@ -46,6 +46,29 @@
         "name": "Opacité de la zone d'ombre (0 à 1)",
         "hint": "Réglage propre à chaque joueur. 1 = noir total, idéal sans brouillard de guerre."
       }
+    },
+    "Pinceau": {
+      "titre": "Vision 3D : peindre le terrain",
+      "peindre": "Peindre le terrain",
+      "aide": "Choisissez un pinceau, puis peignez sur la carte. Alt + molette : taille du pinceau.",
+      "plateau": "Plateau / rocher",
+      "ravin": "Ravin / fosse",
+      "pente": "Berge en pente",
+      "penteInfo": "douce",
+      "eau": "Eau (rivière, lac)",
+      "pont": "Pont",
+      "pontInfo": "tablier",
+      "arbre": "Arbre / buisson",
+      "gomme": "Gomme",
+      "gommeInfo": "",
+      "hauteur": "Hauteur par rapport au sol du niveau",
+      "taille": "Taille du pinceau",
+      "annuler": "Annuler",
+      "joueur": "Voir comme un joueur",
+      "joueurAide": "Cliquez sur un token pour voir l'ombre du relief depuis lui.",
+      "rienAnnuler": "Rien à annuler.",
+      "autreNiveau": "Le dernier coup de pinceau était sur un autre niveau.",
+      "eauCourt": "eau"
     }
   }
 }

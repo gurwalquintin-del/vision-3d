@@ -46,6 +46,29 @@
         "name": "Shadow opacity (0 to 1)",
         "hint": "Per-player setting. 1 = fully black, ideal without fog of war."
       }
+    },
+    "Pinceau": {
+      "titre": "Vision 3D: paint the terrain",
+      "peindre": "Paint the terrain",
+      "aide": "Pick a brush, then paint on the map. Alt + wheel: brush size.",
+      "plateau": "Plateau / boulder",
+      "ravin": "Ravine / pit",
+      "pente": "Sloping bank",
+      "penteInfo": "gentle",
+      "eau": "Water (river, lake)",
+      "pont": "Bridge",
+      "pontInfo": "deck",
+      "arbre": "Tree / bush",
+      "gomme": "Eraser",
+      "gommeInfo": "",
+      "hauteur": "Height above the level's ground",
+      "taille": "Brush size",
+      "annuler": "Undo",
+      "joueur": "See as a player",
+      "joueurAide": "Click a token to see the terrain shadow from it.",
+      "rienAnnuler": "Nothing to undo.",
+      "autreNiveau": "The last brush stroke was on another level.",
+      "eauCourt": "water"
     }
   }
 }
