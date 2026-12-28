@@ -1,0 +1,16 @@
+/* Vision 3D — palette du pinceau de terrain : sobre, dans le thème de Foundry */
+.vision3d-palette .window-content { padding: 10px 12px; }
+.vision3d-palette .v3d-aide { margin: 0 0 8px; font-size: 12px; line-height: 1.35; color: var(--color-text-secondary, #b5b3a4); }
+.vision3d-palette .v3d-liste { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.vision3d-palette .v3d-p { display: grid; grid-template-columns: 22px 1fr auto auto; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; cursor: pointer; border: 1px solid transparent; }
+.vision3d-palette .v3d-p:hover { background: rgba(255, 255, 255, 0.05); }
+.vision3d-palette .v3d-p.actif { border-color: var(--color-border-highlight, #ff6400); background: rgba(255, 255, 255, 0.07); }
+.vision3d-palette .v3d-c { width: 18px; height: 18px; border-radius: 4px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); font-size: 12px; }
+.vision3d-palette .v3d-n { font-size: 13px; }
+.vision3d-palette .v3d-v { grid-column: span 2; font-size: 12px; color: var(--color-text-secondary, #b5b3a4); text-align: right; }
+.vision3d-palette .v3d-h { width: 58px; height: 24px; text-align: right; }
+.vision3d-palette .v3d-u { font-size: 12px; color: var(--color-text-secondary, #b5b3a4); min-width: 14px; }
+.vision3d-palette .v3d-taille { display: flex; flex-direction: column; gap: 4px; font-size: 12px; margin-bottom: 10px; }
+.vision3d-palette .v3d-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.vision3d-palette .v3d-btn button { font-size: 12px; line-height: 1.2; padding: 6px 4px; white-space: nowrap; }
+.vision3d-palette .v3d-btn button.actif { border-color: var(--color-border-highlight, #ff6400); }
