@@ -1,10 +1,12 @@
-/* Vision 3D (Terrain Line of Sight) — v1.0.5 — licence MIT, voir LICENSE.
+/* Vision 3D (Terrain Line of Sight) — v1.1.0 — licence MIT, voir LICENSE.
  * Code écrit avec l'assistance d'une IA (Claude, Anthropic), testé et validé par l'auteur.
  * Le relief défini par des régions (comportement « Relief : altitude du sol ») cache ce qui est en contrebas ou en retrait.
  * Inspiré du comportement d'Elevated Vision (caewok, https://github.com/caewok/fvtt-elevated-vision) ; code écrit à neuf, aucun extrait repris.
  * Interventions dans le moteur : deux enveloppes seulement (Token#isVisible pour masquer, et _findSupportingSurface de dnd5e pour que la
  * gravité du système pose les tokens sur le sol du relief). Sans région de relief sur la scène, rien ne change.
  */
+import { decoder, vide, appliquerCalques } from "./peinture.mjs";
+import "./pinceau.mjs";
 const ID = "vision-relief", TYPE = `${ID}.relief`;
 const M_EN_UNITES = () => { const u = String(canvas.scene?.grid?.units ?? "").toLowerCase(); return /^(ft|feet|foot|pi|pieds?|')$/.test(u) ? 10 / 3 : 1; };   // 1,50 m = 5 pi
 const TAILLE = { tiny: 0.25, sm: 0.6, med: 1, lg: 2, huge: 3, grg: 5 };
@@ -28,9 +30,12 @@ function reliefs() { return reliefsDe(canvas.scene, niveauId()).filter(x => !x.e
 function construireSol(scene, lvId) {
   const tout = reliefsDe(scene, lvId), L = tout.filter(x => !x.ecran), E = tout.filter(x => x.ecran && Number.isFinite(x.bas) && Number.isFinite(x.haut));
   const S = { actif: L.length > 0, h: null, w: null, eb: null, eh: null, pas: 10, sx: 0, sy: 0, nx: 0, ny: 0, base: 0, min: 0 };
-  if (!S.actif || !scene) return S;
-  const d = scene.dimensions, gs = scene.grid?.size ?? 100; S.pas = Math.max(4, gs / 5); S.sx = d.sceneX; S.sy = d.sceneY;
-  S.nx = Math.ceil(d.sceneWidth / S.pas); S.ny = Math.ceil(d.sceneHeight / S.pas);
+  if (!scene) return S;
+  Object.assign(S, grille(scene));
+  const peint = calquesPeints(scene, lvId, S.nx, S.ny);   /* (1.1) terrain peint au pinceau, posé par-dessus les régions */
+  S.actif = L.length > 0 || peint.n > 0;
+  if (!S.actif) return S;
+  const d = scene.dimensions, gs = scene.grid?.size ?? 100;
   const multi = (scene.levels?.size ?? 1) > 1, lv = lvId ? scene.levels?.get?.(lvId) : null, fb = lv?.getFlag?.(ID, "base") ?? scene.getFlag(ID, "base");   // sol hors régions : drapeau du niveau, de la scène, sinon le bas du niveau (cartes à niveaux) ou 0
   S.base = Number(fb ?? (multi ? (lv?.elevation?.base ?? lv?.elevation?.bottom ?? 0) : 0)) || 0; S.h = new Float32Array(S.nx * S.ny).fill(S.base); S.w = new Uint8Array(S.nx * S.ny); S.min = S.base;
   if (E.length) { S.eb = new Float32Array(S.nx * S.ny).fill(NaN); S.eh = new Float32Array(S.nx * S.ny).fill(NaN); }
@@ -64,8 +69,26 @@ function construireSol(scene, lvId) {
       const t = !Number.isFinite(l) ? 1 : Math.min(1, l / Math.max(1e-6, Math.min(largeur, l + w)));
       const v = hb[k] + (alt - hb[k]) * t; S.h[k] = v; if (eau) S.w[k] = 1; if (v < S.min) S.min = v; } }   /* une pente garde l'eau qui est dessous (grève) */
   for (const { r, bas, haut } of E) zones(r, k => { S.eb[k] = Math.min(bas, haut); S.eh[k] = Math.max(bas, haut); });   /* écrans : tablier de pont, voûte… on voit dessous, pas au travers */
+  if (peint.n) appliquerCalques(S, peint.calques, peint.ecrans);
   return S;
 }
+/* Grille du calcul de vue d'une scène (la même pour le pinceau). */
+function grille(scene) { const d = scene.dimensions, gs = scene.grid?.size ?? 100, pas = Math.max(4, gs / 5);
+  return { pas, sx: d.sceneX, sy: d.sceneY, nx: Math.ceil(d.sceneWidth / pas), ny: Math.ceil(d.sceneHeight / pas) }; }
+/* Niveaux d'une scène, du plus bas au plus haut (clé "_" pour une scène sans niveaux). */
+function niveauxTries(scene) { const L = [...(scene?.levels ?? [])]; if (L.length <= 1) return [{ id: "_", bas: Number(L[0]?.elevation?.bottom) || 0, doc: L[0] ?? null }];
+  return L.map(l => ({ id: l.id, bas: Number(l.elevation?.bottom ?? l.elevation?.base) || 0, doc: l })).sort((a, b) => a.bas - b.bas); }
+function cleNiveau(scene, lvId) { return (scene?.levels?.size ?? 1) > 1 && lvId ? lvId : "_"; }
+const DECODES = new Map();
+function decoderCache(str, nx, ny) { if (typeof str !== "string") return null; const k = `${nx}x${ny}|${str}`; if (DECODES.has(k)) return DECODES.get(k);
+  const c = decoder(str, nx, ny); if (DECODES.size > 64) DECODES.clear(); DECODES.set(k, c); return c; }
+/* Ce qu'on a peint sur ce niveau et sur ceux du dessous (vus d'en haut), du plus bas au plus haut, et les arbres (tous niveaux). */
+function calquesPeints(scene, lvId, nx, ny) { const P = scene?.getFlag?.(ID, "peinture"); const out = { calques: [], ecrans: null, n: 0 };
+  if (!P || typeof P !== "object") return out;
+  const N = niveauxTries(scene), cle = cleNiveau(scene, lvId), moi = N.find(x => x.id === cle) ?? N[N.length - 1];
+  for (const x of N) { if (x.bas > moi.bas) continue; const c = decoderCache(P[x.id], nx, ny); if (c && !vide(c)) { out.calques.push(c); out.n++; } }
+  const e = decoderCache(P.ecrans, nx, ny); if (e && !vide(e)) { out.ecrans = e; out.n++; }
+  return out; }
 const SOLS = new Map();
 let SC = null;   /* relief utilisé par les calculs de vue : celui du niveau de l'observateur (pas forcément le niveau affiché) */
 const solObs = (o) => { const d = o?.document ?? o; return solPour(d?.parent ?? canvas.scene, d?.level ?? d?._source?.level) ?? Sol; };
@@ -311,7 +334,8 @@ Hooks.on("canvasPan", () => planifier());   // le flou suit le zoom
 
 /* Outils de diagnostic (console) : VisionRelief.rayon(token, x, y) → tronçons cachés le long du rayon vers (x, y) */
 globalThis.VisionRelief = {
-  sol: (t) => solObs(t),
+  sol: (t) => solObs(t), rafraichir: () => rafraichir(),
+  grille: (scene = canvas.scene) => grille(scene), niveaux: (scene = canvas.scene) => niveauxTries(scene), cle: (scene = canvas.scene, lvId = canvas.level?.id) => cleNiveau(scene, lvId), solDuNiveau: (scene = canvas.scene, lvId = canvas.level?.id) => solPour(scene, lvId), base: (scene = canvas.scene, lvId = canvas.level?.id) => { const lv = lvId ? scene.levels?.get?.(lvId) : null, fb = lv?.getFlag?.(ID, 'base') ?? scene.getFlag(ID, 'base'); return Number(fb ?? ((scene.levels?.size ?? 1) > 1 ? (lv?.elevation?.base ?? lv?.elevation?.bottom ?? 0) : 0)) || 0; },
   voit(o, t) { const So = solObs(o), St = solObs(t); const r = {}; for (const [k, S] of [['obs', So], ['cible', St]]) { if (!S?.h) { r[k] = null; continue; } SC = S; r[k] = voitRelief(o, t); } r.memeSol = So === St; r.cache = cacheParRelief(t); return r; },
   rayon(t, x, y) { const o = observateursVoile().find(q => q.S && Math.hypot(q.x - t.center.x, q.y - t.center.y) < 1) ?? { x: t.center.x, y: t.center.y, r: Math.min(t.w, t.h) / 2 * 0.95, E: t.document.elevation + yeux(t), H: game.settings.get(ID, "yeux") * M_EN_UNITES(), S: solObs(t) };
     SC = o.S; const dx = x - o.x, dy = y - o.y, n = Math.hypot(dx, dy); return { E: o.E, H: o.H, eau: !!SC?.w?.some?.(v => v), iv: rayonCache(o.x + dx / n * o.r, o.y + dy / n * o.r, dx / n, dy / n, o.E, n * 1.5, o.H, canvas.grid.size / 2 * 0.95) }; }
