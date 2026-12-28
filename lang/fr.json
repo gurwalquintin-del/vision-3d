@@ -26,7 +26,7 @@
       },
       "epaisseur": {
         "label": "Épaisseur de l'écran",
-        "hint": "Hauteur de la dalle, dans l'unité de la scène (tablier et parapets d'un pont : environ 8 pi)."
+        "hint": "Hauteur de la dalle, dans l'unité de la scène. Son dessus est la surface où l'on marche : pour un pont, altitude + épaisseur = le tablier (ex. altitude -6, épaisseur 6 pour un tablier à 0)."
       },
       "pente": {
         "label": "Pente douce (largeur)",

@@ -26,7 +26,7 @@
       },
       "epaisseur": {
         "label": "Screen thickness",
-        "hint": "Height of the slab, in scene units (a bridge deck with parapets: about 8 ft)."
+        "hint": "Height of the slab, in scene units. Its top is the surface people walk on: for a bridge, elevation + thickness = the deck (e.g. elevation -6, thickness 6 for a deck at 0)."
       },
       "pente": {
         "label": "Gentle slope (width)",
