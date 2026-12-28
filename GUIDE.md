@@ -31,15 +31,18 @@ Vision 3D makes line of sight follow the terrain in Foundry VTT V14. You describ
 
 | Brush | What it does | Default height |
 |---|---|---|
+| Upper level | An upper floor, a roof, a cliff top | +20 ft |
+| Tree / bush | Foliage: you see its crown and the side facing you, and it hides what is behind it, on every level | 12 ft |
 | Plateau / boulder | Ground higher than the level's ground | +10 ft |
-| Ravine / pit | Lower ground | −20 ft |
+| Bridge | The deck (the part you walk on), at ground level. On a multi-level scene, the underside of the bridge is added to the level below automatically | — |
 | Sloping bank | A gentle slope between whatever is higher and lower around it (bank, embankment) | — |
 | Water (river, lake) | Water you swim in, flat surface | −10 ft |
-| Bridge | The deck, at ground level. On a multi-level scene, the underside of the bridge is added to the level below automatically | — |
-| Tree / bush | Foliage that hides what is behind it, on every level | 12 ft |
+| Ravine / pit | Lower ground, no water: hole, ditch, pit | −20 ft |
 | Eraser | Removes what was painted there | — |
 
-- Change a height by clicking its value in the palette. It is measured from the ground of the level shown.
+- Brushes are sorted from highest to lowest. Change a height by clicking its value in the palette. It is measured from the ground of the level shown.
+- **+ New zone** creates your own brush: a name (Cliff, Roof, Floor…), a behaviour (ground, water or foliage) and a height. Your zones appear under "My zones", on every map of the world. The pen icon (or a right-click) edits them; removing a zone keeps what was painted with it.
+- The tint follows height: the higher, the lighter; the deeper, the darker.
 - **Undo** (or Ctrl+Z) reverts the last brush stroke.
 - **See as a player**: then click a token to see the terrain shadow from it, without leaving the tool.
 - You always paint on the **level shown**; what you paint is also seen from the levels above.
@@ -94,6 +97,8 @@ Terrain Regions are still available for a precise shape or fine tuning. Painting
 
 - **Standing on the ground**: a token placed or moved onto a terrain area takes its elevation. Flying creatures are left alone.
 - **Swimming**: in water, a creature keeps its eyes at the surface. It sees less far and is harder to see.
+- **Underwater**: with Token Magic FX, a token in water gets an animated water effect, removed when it leaves or flies above.
+- **Below the level's ground** (in water, at the bottom of a ravine): the token stays drawn above the map, even on a map without levels, and walks down into it on its own.
 - **Falling (D&D 5e)**: walking down a slope is never a fall. A real drop (a cliff, a gap in a bridge) triggers the system's fall, with its damage card in chat.
 - **Eye height**: for a specific creature, set the flag `flags.vision-relief.yeux`, in metres.
 
@@ -110,6 +115,7 @@ Terrain Regions are still available for a precise shape or fine tuning. Painting
 | Eye height of a Medium creature (m) | World | 1.5 |
 | Shade the area hidden by terrain | World | On |
 | Shadow opacity (0–1) | Each player | 1 |
+| "Underwater" effect (Token Magic FX) | World | On |
 
 ## 8. Troubleshooting
 

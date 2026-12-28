@@ -2,7 +2,7 @@
   "id": "vision-relief",
   "title": "Vision 3D (Terrain Line of Sight)",
   "description": "Ravines and plateaus finally block sight in Foundry V14. Paint the ground elevation with a Region behaviour: tokens stand on the terrain, creatures hidden by a cliff disappear for players, and the ground they cannot see is shaded with a smooth, fast shadow. Works with native Scene Levels. A V14 revival of the Elevated Vision experience (caewok), rewritten from scratch. / Les ravins et plateaux cachent enfin ce qui est en contrebas : altitude du sol par région, tokens posés sur le relief, créatures masquées et zone d'ombre lisse et rapide. Compatible avec les niveaux natifs de V14. Fait revivre l'expérience d'Elevated Vision (caewok) sur V14, réécrit entièrement.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "authors": [
     {
       "name": "Gurwal — The Dungeon’s Master",
@@ -12,7 +12,7 @@
   ],
   "url": "https://github.com/gurwalquintin-del/vision-3d",
   "manifest": "https://github.com/gurwalquintin-del/vision-3d/releases/latest/download/module.json",
-  "download": "https://github.com/gurwalquintin-del/vision-3d/releases/download/v1.1.0/vision-relief.zip",
+  "download": "https://github.com/gurwalquintin-del/vision-3d/releases/download/v1.2.0/vision-relief.zip",
   "bugs": "https://github.com/gurwalquintin-del/vision-3d/issues",
   "readme": "https://github.com/gurwalquintin-del/vision-3d/blob/main/README.md",
   "changelog": "https://github.com/gurwalquintin-del/vision-3d/blob/main/CHANGELOG.md",

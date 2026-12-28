@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 — 2026-12-28
+
+- **Custom zones.** *New zone* in the brush palette: a name, a behaviour (ground, water, foliage) and a height. Zones are saved for the whole world, so they appear on every map — handy for cliffs, roofs and upper floors on vertical maps. Edit with the pen icon or a right-click; removing a zone keeps what was painted with it.
+- **Upper level brush.** A new default brush, *Upper level* (+20 ft / 6 m), for floors, roofs and cliff tops.
+- **Height-shaded tint.** Painted ground is tinted by height: the higher, the lighter; the deeper, the darker. Several upper levels can be told apart at a glance.
+- **Tokens no longer vanish in water on maps without levels.** A token below the floor of its level (in water, at the bottom of a painted ravine) is now drawn above the map image; its real elevation (-10 ft…) is unchanged. Works alongside Better Levels.
+- **Trees show their canopy.** A painted tree (or bridge deck) is never blacked out itself: you see its top and the side facing you, and only what lies behind it is hidden. Only higher terrain can hide a tree.
+- **Underwater effect.** With Token Magic FX, a token in painted water or a water region (at the surface or below) gets an animated water effect, removed when it leaves or flies above. Can be turned off in the module settings.
+- Brush cursor and tint survive scene changes; bridge tint is now mauve.
+
 ## 1.1.0 — 2026-12-28
 
 - **Terrain brush.** A new *Vision 3D* button (GM only) opens a palette of ready-made brushes: plateau, ravine, sloping bank, water, bridge, tree, eraser. Paint on the map; heights default to sensible values and can be changed in one click. Undo (Ctrl+Z), Alt + wheel for brush size, and *See as a player* to check the shadow from any token without leaving the tool.

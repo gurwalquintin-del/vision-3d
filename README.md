@@ -18,7 +18,7 @@ Built for **Foundry VTT V14** (native Regions and Scene Levels).
 
 ## Features
 
-- **Paint the terrain.** A Vision 3D button opens a palette of ready-made brushes (plateau, ravine, sloping bank, water, bridge, tree, eraser). Paint on the map; no settings to learn. Bridges on multi-level scenes and flat water surfaces are handled for you.
+- **Paint the terrain.** A Vision 3D button opens a palette of ready-made brushes (upper level, tree, plateau, bridge, sloping bank, water, ravine, eraser), plus your own zones (cliff, roof, floor…). Paint on the map; no settings to learn. Bridges on multi-level scenes and flat water surfaces are handled for you.
 - **Paint the terrain with Regions.** Add the *Terrain: ground elevation* behaviour to any Region and set its elevation. Overlapping areas use a priority value.
 - **Gentle slopes.** Give an area a slope width and its edge eases down (or up) to its elevation: riverbanks no longer behave like cliffs.
 - **Water and bridges.** Mark an area as water: swimmers keep their eyes at the surface. Mark an area as a screen (bridge deck, vault): you see under it, never through it.
@@ -93,7 +93,7 @@ Conçu pour **Foundry VTT V14** (régions et niveaux natifs).
 
 ### Fonctions
 
-- **Peindre le terrain** : un bouton Vision 3D ouvre une palette de pinceaux prêts à l'emploi (plateau, ravin, berge en pente, eau, pont, arbre, gomme). On peint sur la carte, sans réglage à apprendre. Les ponts sur plusieurs niveaux et la surface plate de l'eau sont gérés tout seuls.
+- **Peindre le terrain** : un bouton Vision 3D ouvre une palette de pinceaux prêts à l'emploi (niveau supérieur, arbre, plateau, pont, berge en pente, eau, ravin, gomme), plus vos propres zones (falaise, toit, étage…). On peint sur la carte, sans réglage à apprendre. Les ponts sur plusieurs niveaux et la surface plate de l'eau sont gérés tout seuls.
 - **Les pentes douces** : donnez une largeur de pente à une zone et son bord descend (ou monte) en douceur jusqu'à son altitude : une berge ne se comporte plus comme une falaise.
 - **L'eau et les ponts** : une zone marquée « Eau » fait nager les créatures, les yeux au ras de l'eau ; une zone « Écran » (tablier de pont, voûte) laisse voir dessous, jamais au travers.
 - **Le relief se peint avec des régions** : comportement *Relief : altitude du sol*, avec une priorité quand des zones se chevauchent.

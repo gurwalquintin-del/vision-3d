@@ -31,15 +31,18 @@ Vision 3D fait suivre le relief à la ligne de vue dans Foundry VTT V14. Vous d�
 
 | Pinceau | Ce qu'il fait | Hauteur par défaut |
 |---|---|---|
+| Niveau supérieur | Un étage, un toit, le haut d'une falaise | +20 ft |
+| Arbre / buisson | Un feuillage : on voit sa cime et sa face, il cache ce qui est derrière, sur tous les niveaux | 12 ft |
 | Plateau / rocher | Un sol plus haut que le sol du niveau | +10 ft |
-| Ravin / fosse | Un sol plus bas | −20 ft |
+| Pont | Le tablier (la partie sur laquelle on marche), au niveau du sol. Sur une carte à plusieurs niveaux, le dessous du pont est ajouté tout seul au niveau du dessous | — |
 | Berge en pente | Une pente douce entre ce qui est plus haut et plus bas autour (berge, talus) | — |
 | Eau (rivière, lac) | De l'eau où l'on nage, surface plate | −10 ft |
-| Pont | Le tablier, au niveau du sol. Sur une carte à plusieurs niveaux, le dessous du pont est ajouté tout seul au niveau du dessous | — |
-| Arbre / buisson | Un feuillage qui cache ce qui est derrière, sur tous les niveaux | 12 ft |
+| Ravin / fosse | Un sol plus bas, sans eau : trou, fossé, fosse | −20 ft |
 | Gomme | Efface ce qui a été peint à cet endroit | — |
 
-- La hauteur se change d'un clic sur la valeur, dans la palette. Elle est comptée depuis le sol du niveau affiché.
+- Les pinceaux sont classés du plus haut au plus bas. La hauteur se change d'un clic sur la valeur, dans la palette. Elle est comptée depuis le sol du niveau affiché.
+- **+ Nouvelle zone** crée votre propre pinceau : un nom (Falaise, Toit, Étage…), un comportement (sol, eau ou feuillage) et une hauteur. Vos zones apparaissent sous « Mes zones », sur toutes les cartes du monde. Le crayon (ou un clic droit) les modifie ; retirer une zone ne retire pas ce qui a été peint avec elle.
+- La teinte suit la hauteur : plus c'est haut, plus c'est clair ; plus c'est profond, plus c'est sombre.
 - **Annuler** (ou Ctrl+Z) défait le dernier coup de pinceau.
 - **Voir comme un joueur** : cliquez ensuite sur un token pour voir l'ombre du relief depuis lui, sans quitter l'outil.
 - On peint toujours sur le **niveau affiché** ; ce qu'on peint se voit aussi depuis les niveaux du dessus.
@@ -94,6 +97,8 @@ Les régions de relief restent disponibles pour une forme précise ou un réglag
 
 - **Posés sur le sol** : un token posé ou déplacé sur une zone de relief prend son altitude. Les créatures qui volent ne sont pas touchées.
 - **Nage** : dans l'eau, une créature garde les yeux au ras de la surface. Elle voit moins loin et on la voit moins.
+- **Sous l'eau** : avec Token Magic FX, un token dans l'eau prend un effet d'eau animé, qui disparaît quand il en sort ou vole au-dessus.
+- **Plus bas que le sol du niveau** (dans l'eau, au fond d'un ravin) : le token reste dessiné par-dessus la carte, même sur une carte sans niveaux, et y descend tout seul en marchant.
 - **Chutes (D&D 5e)** : marcher sur une pente n'est jamais une chute. Un vrai vide (falaise, trou dans un pont) déclenche la chute du système, avec sa carte de dégâts dans le chat.
 - **Hauteur des yeux** : pour une créature particulière, réglez le drapeau `flags.vision-relief.yeux`, en mètres.
 
@@ -110,6 +115,7 @@ Les régions de relief restent disponibles pour une forme précise ou un réglag
 | Hauteur des yeux d'une créature de taille M (m) | Monde | 1,5 |
 | Assombrir la zone cachée par le relief | Monde | Oui |
 | Opacité de la zone d'ombre (0 à 1) | Chaque joueur | 1 |
+| Effet « sous l'eau » (Token Magic FX) | Monde | Oui |
 
 ## 8. En cas de souci
 
