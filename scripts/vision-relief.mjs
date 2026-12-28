@@ -1,4 +1,4 @@
-/* Vision en relief (Terrain Line of Sight) — v1.0.3 — licence MIT, voir LICENSE.
+/* Vision 3D (Terrain Line of Sight) — v1.0.4 — licence MIT, voir LICENSE.
  * Code écrit avec l'assistance d'une IA (Claude, Anthropic), testé et validé par l'auteur.
  * Le relief défini par des régions (comportement « Relief : altitude du sol ») cache ce qui est en contrebas ou en retrait.
  * Inspiré du comportement d'Elevated Vision (caewok, https://github.com/caewok/fvtt-elevated-vision) ; code écrit à neuf, aucun extrait repris.
@@ -149,7 +149,7 @@ function effacerVoile() { if (voile) voile.clear(); }
 function observateursVoile() {   // pendant un glisser-déposer, on prend la position de l'aperçu du token
   const obs = observateurs(), apercus = canvas.tokens?.preview?.children ?? [];
   return obs.map(o => { const a = apercus.find(c => c._original === o || c.id === o.id); const t = a ?? o;
-    return { x: t.center.x, y: t.center.y, r: Math.min(o.w, o.h) / 2 * 0.95, E: (t.document?.elevation ?? o.document.elevation) + yeux(o), sol: (t.document?.elevation ?? o.document.elevation), H: game.settings.get(ID, "yeux") * M_EN_UNITES(), portee: o.vision?.data?.radius || Infinity, S: solObs(o) }; }); }
+    return { x: t.center.x, y: t.center.y, r: Math.min(o.w, o.h) / 2 * 0.95, E: (t.document?.elevation ?? o.document.elevation) + yeux(o), sol: (t.document?.elevation ?? o.document.elevation), H: game.settings.get(ID, "yeux") * M_EN_UNITES(), portee: Infinity,   /* (1.0.4) la vue porte aussi loin que la lumière : le rayon de vision dans le noir (ex. vision dans le noir 18 m) ne doit pas limiter l'ombre du relief sur les zones éclairées */ S: solObs(o) }; }); }
 // Intervalles cachés le long d'un rayon (parcours exact des cases du sol, DDA). Dans une case plus basse que l'œil, la pente (h−E)/d
 // croît avec d : la partie cachée est [entrée, d*], d* = (h−E)/pente max ; dans une case plus haute, la pente décroît : visible ou non dès l'entrée.
 function rayonCache(ox, oy, dx, dy, E, portee, Hc = 0, rT = 0) {
