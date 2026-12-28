@@ -1,4 +1,4 @@
-/* Vision en relief (Terrain Line of Sight) — v1.0.2 — licence MIT, voir LICENSE.
+/* Vision en relief (Terrain Line of Sight) — v1.0.3 — licence MIT, voir LICENSE.
  * Code écrit avec l'assistance d'une IA (Claude, Anthropic), testé et validé par l'auteur.
  * Le relief défini par des régions (comportement « Relief : altitude du sol ») cache ce qui est en contrebas ou en retrait.
  * Inspiré du comportement d'Elevated Vision (caewok, https://github.com/caewok/fvtt-elevated-vision) ; code écrit à neuf, aucun extrait repris.
@@ -45,15 +45,23 @@ function construireSol(scene, lvId) {
     if (!(pente > 0)) { zones(r, k => { S.h[k] = alt; S.w[k] = eau ? 1 : 0; if (alt < S.min) S.min = alt; }); continue; }
     /* Pente douce : depuis le bord de la zone, l'altitude rejoint progressivement celle de la zone sur la largeur « pente » */
     const dans = new Uint8Array(N); let n = 0; zones(r, k => { dans[k] = 1; n++; }); if (!n) continue;
-    const dist = new Float32Array(N), hb = new Float32Array(N); for (let k = 0; k < N; k++) { dist[k] = dans[k] || Math.abs(S.h[k] - alt) < 1e-3 ? Infinity : 0; hb[k] = S.h[k]; }   /* la pente part des bords qui ne sont pas déjà à son altitude */
+    /* dL : distance au bord qui n'est pas à l'altitude de la pente (le haut de la berge) ; dW : distance au bas de la pente
+       (bord déjà à son altitude, ou eau). La surface de l'eau reste plate : la pente s'arrête au bord de l'eau. */
     const P = S.pas, D = P * Math.SQRT2, nx = S.nx, ny = S.ny;
-    const relax = (k, kk, c) => { const v = dist[kk] + c; if (v < dist[k]) { dist[k] = v; hb[k] = hb[kk]; } };
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (!dans[k]) continue;
-      if (i > 0) relax(k, k - 1, P); if (j > 0) { relax(k, k - nx, P); if (i > 0) relax(k, k - nx - 1, D); if (i < nx - 1) relax(k, k - nx + 1, D); } }
-    for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; if (!dans[k]) continue;
-      if (i < nx - 1) relax(k, k + 1, P); if (j < ny - 1) { relax(k, k + nx, P); if (i < nx - 1) relax(k, k + nx + 1, D); if (i > 0) relax(k, k + nx - 1, D); } }
+    const transf = (src) => { const d = new Float32Array(N), hb = new Float32Array(N);
+      for (let k = 0; k < N; k++) { d[k] = src(k) ? 0 : Infinity; hb[k] = S.h[k]; }
+      const relax = (k, kk, c) => { const v = d[kk] + c; if (v < d[k]) { d[k] = v; hb[k] = hb[kk]; } };
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (!dans[k] || d[k] === 0) continue;
+        if (i > 0) relax(k, k - 1, P); if (j > 0) { relax(k, k - nx, P); if (i > 0) relax(k, k - nx - 1, D); if (i < nx - 1) relax(k, k - nx + 1, D); } }
+      for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; if (!dans[k] || d[k] === 0) continue;
+        if (i < nx - 1) relax(k, k + 1, P); if (j < ny - 1) { relax(k, k + nx, P); if (i < nx - 1) relax(k, k + nx + 1, D); if (i > 0) relax(k, k + nx - 1, D); } }
+      return [d, hb]; };
+    const [dL, hb] = transf(k => !dans[k] && Math.abs(S.h[k] - alt) >= 1e-3);
+    const [dW] = transf(k => (dans[k] && S.w[k] === 1) || (!dans[k] && Math.abs(S.h[k] - alt) < 1e-3));
     const largeur = pente / unite;
-    for (let k = 0; k < N; k++) if (dans[k]) { const t = Number.isFinite(dist[k]) ? Math.min(1, Math.max(0, (dist[k] - P / 2) / largeur)) : 1;
+    for (let k = 0; k < N; k++) if (dans[k]) { if (S.w[k] === 1 && !eau) continue;   /* l'eau garde sa surface plate */
+      const l = Number.isFinite(dL[k]) ? Math.max(0, dL[k] - P / 2) : Infinity, w = Number.isFinite(dW[k]) ? Math.max(0, dW[k] - P / 2) : Infinity;
+      const t = !Number.isFinite(l) ? 1 : Math.min(1, l / Math.max(1e-6, Math.min(largeur, l + w)));
       const v = hb[k] + (alt - hb[k]) * t; S.h[k] = v; if (eau) S.w[k] = 1; if (v < S.min) S.min = v; } }   /* une pente garde l'eau qui est dessous (grève) */
   for (const { r, bas, haut } of E) zones(r, k => { S.eb[k] = Math.min(bas, haut); S.eh[k] = Math.max(bas, haut); });   /* écrans : tablier de pont, voûte… on voit dessous, pas au travers */
   return S;
@@ -74,7 +82,18 @@ function solA(x, y, S = Sol) { if (!S?.h) return null; const i = Math.floor((x -
 
 /* ── Hauteurs des créatures (unités de la scène) ── */
 const YEUX_NAGE = 0.3;
-const MARCHE = () => 1.5 * M_EN_UNITES();   // dénivelé franchi en marchant (pente, marche) : pas de chute en dessous (1,50 m = 5 pi)   // créature qui nage : les yeux juste au-dessus de l'eau (m)
+const MARCHE = () => 1.5 * M_EN_UNITES();
+/* Descente faite en marchant (pas une chute) : une marche, ou une pente d'au plus 45° sur la distance parcourue */
+const DERNIER = new Map();
+function aPied(chute, doc, x, y, S) { if (chute <= MARCHE() + 1e-3) return true;
+  /* Au-delà d'une marche : on marche si le sol est continu le long du trajet (aucun ressaut de plus d'une marche d'une case à l'autre) */
+  const o = DERNIER.get(doc.id) ?? doc._source; if (!S?.h || !o || x === undefined || y === undefined) return false;
+  const gs = doc.parent?.grid?.size ?? canvas.grid.size, w = (doc.width ?? 1) * gs / 2, h = (doc.height ?? 1) * gs / 2;
+  if (Math.hypot(x - o.x, y - o.y) < 1) return false;   /* sur place (chute en cours) : ce n'est pas une marche */
+  const ax = o.x + w, ay = o.y + h, bx = x + w, by = y + h, n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / S.pas)), M = MARCHE();
+  let prev = solA(ax, ay, S); if (prev === null) return false;
+  for (let k = 1; k <= n; k++) { const g = solA(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, S); if (g === null || Math.abs(g - prev) > M + 1e-3) return false; prev = g; }
+  return true; }
 function nage(t) { try { const d = t.document; if (vole(t)) return false; const S = solPour(d.parent, d.level ?? d._source?.level); const c = t.center; return eauA(c.x, c.y, S); } catch (e) { return false; } }
 function yeux(t) { const f = t.document.getFlag(ID, "yeux"); let m = Number.isFinite(Number(f)) && f !== null && f !== undefined && f !== "" ? Number(f) : (game.settings.get(ID, "yeux") * (TAILLE[t.actor?.system?.traits?.size] ?? 1)); if (nage(t)) m = Math.min(m, YEUX_NAGE); return m * M_EN_UNITES(); }
 function taille(t) { return yeux(t) * 1.2; }   // 1,50 m d'yeux → 1,80 m de haut
@@ -211,7 +230,18 @@ const rafraichir = () => { Sol.ver++; if (canvas.ready) canvas.perception.update
 async function poser(td, opts = {}) { if (!game.users.activeGM?.isSelf || !td?.parent) return; const S = solPour(td.parent, td.level ?? td._source?.level); if (!S?.actif) return;
   const gs = td.parent.grid?.size ?? canvas.grid.size, x = (opts.x ?? td.x) + td.width * gs / 2, y = (opts.y ?? td.y) + td.height * gs / 2, e = opts.elevation ?? td.elevation, g = solA(x, y, S);
   if (g === null) return;
-  if (e < g - 1e-3 || (e > g + 1e-3 && !vole(td) && (opts.creation || e - g <= MARCHE() + 1e-3))) await td.update({ elevation: g }, { [ID]: true, animate: false });   /* on monte et on descend les pentes en marchant */
+  /* Descente à pied sous le plancher du niveau (bas d'une berge, entrée dans l'eau) : on passe au niveau du dessous, sans chute */
+  const sc = td.parent, lvId = td.level ?? td._source?.level, lv = lvId ? sc.levels?.get?.(lvId) : null, bas = Number(lv?.elevation?.bottom), M = MARCHE();
+  const pied = aPied(e - g, td, td.x, td.y, S); DERNIER.delete(td.id);
+  if (lv && Number.isFinite(bas) && g < bas - M - 1e-3 && !vole(td) && pied) {
+    const dessous = sc.levels.find(l => l !== lv && Number(l.elevation?.bottom) <= g + 1e-3 && g < Number(l.elevation?.top ?? Infinity));
+    if (dessous) return td.update({ elevation: g, level: dessous.id }, { [ID]: true, animate: false }); }
+  /* Remontée à pied jusqu'au plancher du niveau du dessus (haut de la berge) : on passe à ce niveau */
+  const haut = Number(lv?.elevation?.top);
+  if (lv && Number.isFinite(haut) && g >= haut - 1e-3 && !vole(td) && (e <= g + 1e-3 || pied)) {
+    const dessus = sc.levels.find(l => l !== lv && Math.abs(Number(l.elevation?.bottom) - haut) < 1e-3 && g < Number(l.elevation?.top ?? Infinity));
+    if (dessus) return td.update({ elevation: g, level: dessus.id }, { [ID]: true, animate: false }); }
+  if (e < g - 1e-3 || (e > g + 1e-3 && !vole(td) && (opts.creation || pied))) await td.update({ elevation: g }, { [ID]: true, animate: false });   /* on monte et on descend les pentes en marchant */
 }
 
 /* Filet de sécurité : si Foundry n'a pas chargé nos traductions (module mis à jour sans relancer le monde), on les charge nous-mêmes. */
@@ -242,14 +272,16 @@ Hooks.once("setup", () => {
   const masquer = function (wrapped, ...args) { const v = wrapped(...args); if (!v) return v; try { if (cacheParRelief(this)) return false; } catch (e) { console.warn(`${ID} |`, e); } return v; };
   const sol = function (wrapped, opts = {}) { const s = wrapped(opts); try { const pos = opts?.position ?? this._source, S = solPour(this.parent, pos.level ?? this._source?.level ?? this.level); if (!S?.actif) return s;
       const gs = this.parent?.grid?.size ?? canvas.grid.size, g = solA((pos.x ?? this.x) + (this.width ?? 1) * gs / 2, (pos.y ?? this.y) + (this.height ?? 1) * gs / 2, S), e = pos.elevation ?? this.elevation;
-      if (g === null || g > e + 1e-3) return s;
+      if (g === null) return s;
+      if (g > e + 1e-3) return { ...(s ?? {}), elevation: g, level: s?.level ?? null };   // sous le relief (on remonte une pente) : le sol est au-dessus, pas de chute
       const sc = this.parent, lv = sc?.levels?.get?.(pos.level ?? this._source?.level ?? this.level), bas = Number(lv?.elevation?.bottom), M = MARCHE();
       const plancher = Number.isFinite(bas) ? bas - M : -Infinity;   // sous le plancher du niveau, au-delà d'une marche : c'est un trou
       if (g >= plancher - 1e-3) {
-        if (!vole(this) && e - g <= M + 1e-3) return { ...(s ?? {}), elevation: e, level: s?.level ?? null };   // pente ou marche : on descend en marchant, sans chute
+        if (!vole(this) && aPied(e - g, this, pos.x, pos.y, S)) return { ...(s ?? {}), elevation: e, level: s?.level ?? null };   // pente ou marche : on descend en marchant, sans chute
         if (!s || g > s.elevation || (Number.isFinite(bas) && Math.abs(s.elevation - bas) < 1e-3)) return { ...(s ?? {}), elevation: g, level: s?.level ?? null };
         return s; }
       /* Cartes à niveaux : un relief bien plus bas que le plancher du niveau est un trou (rivière, gouffre) : on tombe sur le niveau du dessous */
+      if (!vole(this) && aPied(e - g, this, pos.x, pos.y, S)) return { ...(s ?? {}), elevation: e, level: s?.level ?? null };   // on y descend en marchant : le changement de niveau se fait sans chute (voir poser)
       if (s) { const dessous = sc.levels.find(l => l !== lv && Number(l.elevation?.bottom) <= g + 1e-3 && g < Number(l.elevation?.top ?? Infinity));
         if (dessous) return { ...s, elevation: g, level: dessous }; } } catch (e) { console.warn(`${ID} |`, e); } return s; };
   if (LW) { LW.register(ID, "foundry.canvas.placeables.Token.prototype.isVisible", masquer, "WRAPPER");
@@ -264,6 +296,10 @@ Hooks.on("canvasTearDown", () => { try { voile?.destroy(); } catch (e) {} voile 
 for (const h of ["createRegion", "updateRegion", "deleteRegion", "createRegionBehavior", "updateRegionBehavior", "deleteRegionBehavior"])
   Hooks.on(h, (doc) => { SOLS.clear(); const sc = doc.parent?.parent ?? doc.parent; if (sc && sc !== canvas.scene && doc.parent !== canvas.scene) return; setTimeout(() => { reconstruire(); rafraichir(); }, 50); });
 Hooks.on("updateScene", (sc, ch) => { if (foundry.utils.hasProperty(ch, `flags.${ID}`) || ch.levels) SOLS.clear(); if (sc === canvas.scene && foundry.utils.hasProperty(ch, `flags.${ID}`)) { reconstruire(); rafraichir(); } });
+const POS = new Map();   /* dernière position connue de chaque token (sur tous les postes) : distance parcourue pour juger une descente */
+Hooks.on("canvasReady", () => { POS.clear(); for (const t of canvas.scene?.tokens ?? []) POS.set(t.id, { x: t.x, y: t.y }); });
+Hooks.on("updateToken", (td, ch) => { if (!("x" in ch) && !("y" in ch)) return; const p = POS.get(td.id); if (p) DERNIER.set(td.id, p); POS.set(td.id, { x: td.x, y: td.y }); });
+Hooks.on("createToken", (td) => POS.set(td.id, { x: td.x, y: td.y }));
 Hooks.on("updateToken", (td, ch, o) => { if (td.parent !== canvas.scene) return; if (("x" in ch || "y" in ch || "elevation" in ch) && !o?.[ID]) setTimeout(() => poser(td).catch(() => {}), 400); planifier(); });
 Hooks.on("createToken", (td) => { if (td.parent === canvas.scene) setTimeout(() => poser(td, { creation: true }).catch(() => {}), 400); });
 Hooks.on("controlToken", () => planifier());
