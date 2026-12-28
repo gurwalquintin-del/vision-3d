@@ -1,4 +1,4 @@
-/* Vision en relief (Terrain Line of Sight) — v1.0.1 — licence MIT, voir LICENSE.
+/* Vision en relief (Terrain Line of Sight) — v1.0.2 — licence MIT, voir LICENSE.
  * Code écrit avec l'assistance d'une IA (Claude, Anthropic), testé et validé par l'auteur.
  * Le relief défini par des régions (comportement « Relief : altitude du sol ») cache ce qui est en contrebas ou en retrait.
  * Inspiré du comportement d'Elevated Vision (caewok, https://github.com/caewok/fvtt-elevated-vision) ; code écrit à neuf, aucun extrait repris.
@@ -19,38 +19,64 @@ function verifierNiveau() { if (Sol.niveau !== niveauId()) reconstruire(); }
 function reliefsDe(scene, lvId) { const multi = (scene?.levels?.size ?? 1) > 1, out = [];
   for (const r of scene?.regions ?? []) { const L = r.levels, n = L?.size ?? L?.length ?? 0;
     if (n && multi && lvId && !(L.has ? L.has(lvId) : L.includes(lvId))) continue;
-    for (const b of r.behaviors) if (b.type === TYPE && !b.disabled) out.push({ r, alt: Number(b.system.altitude) || 0, prio: Number(b.system.priorite) || 0 }); }
+    for (const b of r.behaviors) if (b.type === TYPE && !b.disabled) { const alt = Number(b.system.altitude) || 0;
+      out.push({ r, alt, prio: Number(b.system.priorite) || 0, eau: !!b.system.eau, pente: Math.max(0, Number(b.system.pente) || 0), ecran: !!b.system.ecran, bas: alt, haut: alt + (Number(b.system.epaisseur) || 0) }); } }
   return out; }
-function reliefs() { return reliefsDe(canvas.scene, niveauId()); }
+function reliefs() { return reliefsDe(canvas.scene, niveauId()).filter(x => !x.ecran); }
 /* Carte du sol d'une scène et d'un niveau donnés (pas forcément ceux affichés) : un token sur un autre niveau ou une autre scène
    garde son vrai sol (sinon dnd5e le croit en train de tomber). */
 function construireSol(scene, lvId) {
-  const L = reliefsDe(scene, lvId), S = { actif: L.length > 0, h: null, pas: 10, sx: 0, sy: 0, nx: 0, ny: 0, base: 0, min: 0 };
+  const tout = reliefsDe(scene, lvId), L = tout.filter(x => !x.ecran), E = tout.filter(x => x.ecran && Number.isFinite(x.bas) && Number.isFinite(x.haut));
+  const S = { actif: L.length > 0, h: null, w: null, eb: null, eh: null, pas: 10, sx: 0, sy: 0, nx: 0, ny: 0, base: 0, min: 0 };
   if (!S.actif || !scene) return S;
   const d = scene.dimensions, gs = scene.grid?.size ?? 100; S.pas = Math.max(4, gs / 5); S.sx = d.sceneX; S.sy = d.sceneY;
   S.nx = Math.ceil(d.sceneWidth / S.pas); S.ny = Math.ceil(d.sceneHeight / S.pas);
   const multi = (scene.levels?.size ?? 1) > 1, lv = lvId ? scene.levels?.get?.(lvId) : null, fb = lv?.getFlag?.(ID, "base") ?? scene.getFlag(ID, "base");   // sol hors régions : drapeau du niveau, de la scène, sinon le bas du niveau (cartes à niveaux) ou 0
-  S.base = Number(fb ?? (multi ? (lv?.elevation?.base ?? lv?.elevation?.bottom ?? 0) : 0)) || 0; S.h = new Float32Array(S.nx * S.ny).fill(S.base); S.min = S.base;
+  S.base = Number(fb ?? (multi ? (lv?.elevation?.base ?? lv?.elevation?.bottom ?? 0) : 0)) || 0; S.h = new Float32Array(S.nx * S.ny).fill(S.base); S.w = new Uint8Array(S.nx * S.ny); S.min = S.base;
+  if (E.length) { S.eb = new Float32Array(S.nx * S.ny).fill(NaN); S.eh = new Float32Array(S.nx * S.ny).fill(NaN); }
   L.sort((a, b) => a.prio - b.prio || a.alt - b.alt);   // la priorité la plus haute est appliquée en dernier : elle l'emporte
-  for (const { r, alt } of L) { const tree = r.polygonTree; const bb = r.bounds ?? r.object?.bounds;
+  const zones = (r, f) => { const tree = r.polygonTree; const bb = r.bounds ?? r.object?.bounds;
     const i0 = bb ? Math.max(0, Math.floor((bb.x - S.sx) / S.pas)) : 0, i1 = bb ? Math.min(S.nx - 1, Math.ceil((bb.right - S.sx) / S.pas)) : S.nx - 1;
     const j0 = bb ? Math.max(0, Math.floor((bb.y - S.sy) / S.pas)) : 0, j1 = bb ? Math.min(S.ny - 1, Math.ceil((bb.bottom - S.sy) / S.pas)) : S.ny - 1;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = S.sx + (i + 0.5) * S.pas, y = S.sy + (j + 0.5) * S.pas;
-      if (tree ? tree.testPoint({ x, y }) : r.testPoint({ x, y, elevation: alt })) { S.h[j * S.nx + i] = alt; if (alt < S.min) S.min = alt; } } }
+      if (tree ? tree.testPoint({ x, y }) : r.testPoint({ x, y, elevation: 0 })) f(j * S.nx + i); } };
+  const N = S.nx * S.ny, unite = (scene.grid?.distance || 5) / gs;   // unités de scène par pixel
+  for (const { r, alt, eau, pente } of L) {
+    if (!(pente > 0)) { zones(r, k => { S.h[k] = alt; S.w[k] = eau ? 1 : 0; if (alt < S.min) S.min = alt; }); continue; }
+    /* Pente douce : depuis le bord de la zone, l'altitude rejoint progressivement celle de la zone sur la largeur « pente » */
+    const dans = new Uint8Array(N); let n = 0; zones(r, k => { dans[k] = 1; n++; }); if (!n) continue;
+    const dist = new Float32Array(N), hb = new Float32Array(N); for (let k = 0; k < N; k++) { dist[k] = dans[k] || Math.abs(S.h[k] - alt) < 1e-3 ? Infinity : 0; hb[k] = S.h[k]; }   /* la pente part des bords qui ne sont pas déjà à son altitude */
+    const P = S.pas, D = P * Math.SQRT2, nx = S.nx, ny = S.ny;
+    const relax = (k, kk, c) => { const v = dist[kk] + c; if (v < dist[k]) { dist[k] = v; hb[k] = hb[kk]; } };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (!dans[k]) continue;
+      if (i > 0) relax(k, k - 1, P); if (j > 0) { relax(k, k - nx, P); if (i > 0) relax(k, k - nx - 1, D); if (i < nx - 1) relax(k, k - nx + 1, D); } }
+    for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; if (!dans[k]) continue;
+      if (i < nx - 1) relax(k, k + 1, P); if (j < ny - 1) { relax(k, k + nx, P); if (i < nx - 1) relax(k, k + nx + 1, D); if (i > 0) relax(k, k + nx - 1, D); } }
+    const largeur = pente / unite;
+    for (let k = 0; k < N; k++) if (dans[k]) { const t = Number.isFinite(dist[k]) ? Math.min(1, Math.max(0, (dist[k] - P / 2) / largeur)) : 1;
+      const v = hb[k] + (alt - hb[k]) * t; S.h[k] = v; if (eau) S.w[k] = 1; if (v < S.min) S.min = v; } }   /* une pente garde l'eau qui est dessous (grève) */
+  for (const { r, bas, haut } of E) zones(r, k => { S.eb[k] = Math.min(bas, haut); S.eh[k] = Math.max(bas, haut); });   /* écrans : tablier de pont, voûte… on voit dessous, pas au travers */
   return S;
 }
 const SOLS = new Map();
+let SC = null;   /* relief utilisé par les calculs de vue : celui du niveau de l'observateur (pas forcément le niveau affiché) */
+const solObs = (o) => { const d = o?.document ?? o; return solPour(d?.parent ?? canvas.scene, d?.level ?? d?._source?.level) ?? Sol; };
 function solPour(scene, lvId) { if (!scene) return null; if (scene === canvas.scene && (lvId ?? null) === niveauId() && Sol.niveau === niveauId()) return Sol;
   const k = `${scene.id}|${lvId ?? ""}`; let S = SOLS.get(k); if (!S) { S = construireSol(scene, lvId); SOLS.set(k, S); } return S; }
 function reconstruire() {
   SOLS.clear(); const S = canvas.ready ? construireSol(canvas.scene, niveauId()) : { actif: false, h: null };
   Object.assign(Sol, S, { niveau: niveauId() }); Sol.ver++; if (!Sol.actif) Sol.h = null;
 }
+function eauA(x, y, S = Sol) { if (!S?.w) return false; const i = Math.floor((x - S.sx) / S.pas), j = Math.floor((y - S.sy) / S.pas);
+  return i >= 0 && j >= 0 && i < S.nx && j < S.ny && S.w[j * S.nx + i] === 1; }
 function solA(x, y, S = Sol) { if (!S?.h) return null; const i = Math.floor((x - S.sx) / S.pas), j = Math.floor((y - S.sy) / S.pas);
   if (i < 0 || j < 0 || i >= S.nx || j >= S.ny) return S.base; return S.h[j * S.nx + i]; }
 
 /* ── Hauteurs des créatures (unités de la scène) ── */
-function yeux(t) { const f = t.document.getFlag(ID, "yeux"); const m = Number.isFinite(Number(f)) && f !== null && f !== undefined && f !== "" ? Number(f) : (game.settings.get(ID, "yeux") * (TAILLE[t.actor?.system?.traits?.size] ?? 1)); return m * M_EN_UNITES(); }
+const YEUX_NAGE = 0.3;
+const MARCHE = () => 1.5 * M_EN_UNITES();   // dénivelé franchi en marchant (pente, marche) : pas de chute en dessous (1,50 m = 5 pi)   // créature qui nage : les yeux juste au-dessus de l'eau (m)
+function nage(t) { try { const d = t.document; if (vole(t)) return false; const S = solPour(d.parent, d.level ?? d._source?.level); const c = t.center; return eauA(c.x, c.y, S); } catch (e) { return false; } }
+function yeux(t) { const f = t.document.getFlag(ID, "yeux"); let m = Number.isFinite(Number(f)) && f !== null && f !== undefined && f !== "" ? Number(f) : (game.settings.get(ID, "yeux") * (TAILLE[t.actor?.system?.traits?.size] ?? 1)); if (nage(t)) m = Math.min(m, YEUX_NAGE); return m * M_EN_UNITES(); }
 function taille(t) { return yeux(t) * 1.2; }   // 1,50 m d'yeux → 1,80 m de haut
 function vole(t) { t = t?.document ? t : { actor: t?.actor, document: t }; const a = t.actor, mv = a?.system?.attributes?.movement ?? {}; return !!(mv.hover || (mv.speeds?.fly ?? mv.fly) > 0 && !a.statuses?.has("prone")) || a?.statuses?.has("flying") || t.document.movementAction === "fly"; }
 
@@ -58,16 +84,18 @@ function vole(t) { t = t?.document ? t : { actor: t?.actor, document: t }; const
 function oeil(o, vers) { const c = o.center, r = Math.min(o.w, o.h) / 2 * 0.95, dx = vers.x - c.x, dy = vers.y - c.y, n = Math.hypot(dx, dy) || 1, k = Math.min(r, n);
   return { x: c.x + dx / n * k, y: c.y + dy / n * k, z: o.document.elevation + yeux(o) }; }   // la créature se penche jusqu'au bord de sa case
 function ligneLibre(A, B) {   // parcours exact case par case (DDA) : le segment est linéaire, son point le plus bas dans une case est à l'entrée ou à la sortie
-  if (!Sol.h) return true; const dx = B.x - A.x, dy = B.y - A.y, P = Sol.pas;
-  let i = Math.floor((A.x - Sol.sx) / P), j = Math.floor((A.y - Sol.sy) / P); const iB = Math.floor((B.x - Sol.sx) / P), jB = Math.floor((B.y - Sol.sy) / P);
+  if (!SC.h) return true; const dx = B.x - A.x, dy = B.y - A.y, P = SC.pas;
+  let i = Math.floor((A.x - SC.sx) / P), j = Math.floor((A.y - SC.sy) / P); const iB = Math.floor((B.x - SC.sx) / P), jB = Math.floor((B.y - SC.sy) / P);
   const si = dx > 0 ? 1 : dx < 0 ? -1 : 0, sj = dy > 0 ? 1 : dy < 0 ? -1 : 0;
   const dti = si ? Math.abs(P / dx) : Infinity, dtj = sj ? Math.abs(P / dy) : Infinity;
-  let ti = si ? ((si > 0 ? (i + 1) * P + Sol.sx - A.x : A.x - (i * P + Sol.sx)) / Math.abs(dx)) : Infinity;
-  let tj = sj ? ((sj > 0 ? (j + 1) * P + Sol.sy - A.y : A.y - (j * P + Sol.sy)) / Math.abs(dy)) : Infinity;
-  let t0 = 0; const h = (ii, jj) => (ii < 0 || jj < 0 || ii >= Sol.nx || jj >= Sol.ny) ? Sol.base : Sol.h[jj * Sol.nx + ii];
+  let ti = si ? ((si > 0 ? (i + 1) * P + SC.sx - A.x : A.x - (i * P + SC.sx)) / Math.abs(dx)) : Infinity;
+  let tj = sj ? ((sj > 0 ? (j + 1) * P + SC.sy - A.y : A.y - (j * P + SC.sy)) / Math.abs(dy)) : Infinity;
+  let t0 = 0; const h = (ii, jj) => (ii < 0 || jj < 0 || ii >= SC.nx || jj >= SC.ny) ? SC.base : SC.h[jj * SC.nx + ii];
   for (let n = 0; n < 100000; n++) { const fin = (i === iB && j === jB), t1 = fin ? 1 : Math.min(ti, tj, 1);
     const zmin = A.z + (B.z - A.z) * (B.z >= A.z ? t0 : t1);
     if (t1 > 1e-6 && t0 < 1 - 1e-6 && zmin < h(i, j) - 1e-3) return false;   // les extrémités elles-mêmes (œil, point visé) ne comptent pas
+    if (SC.eb && t1 > 1e-6 && t0 < 1 - 1e-6 && i >= 0 && j >= 0 && i < SC.nx && j < SC.ny) { const k = j * SC.nx + i, lo = SC.eb[k];
+      if (lo === lo) { const za = A.z + (B.z - A.z) * t0, zb = A.z + (B.z - A.z) * t1; if (Math.max(za, zb) > lo && Math.min(za, zb) < SC.eh[k]) return false; } }
     if (fin || t1 >= 1) break; t0 = t1; if (ti < tj) { i += si; ti += dti; } else { j += sj; tj += dtj; } }
   return true; }
 function pointsCible(t) { const c = t.center, r = Math.min(t.w, t.h) * 0.4, e = t.document.elevation, H = taille(t), pts = [];
@@ -84,9 +112,14 @@ const cache = new WeakMap();
 /* Cartes à niveaux : une cible sur un autre niveau visible (berge vue depuis la rivière) est jugée avec le relief du niveau de l'observateur. */
 function cacheParRelief(t) { verifierNiveau(); if (!Sol.actif || !canvas.scene?.tokenVision) return false; const obs = observateurs(); if (!obs.length) return false;
   if (obs.includes(t) || t.controlled) return false;
-  const cle = `${Sol.ver}|${t.document.x},${t.document.y},${t.document.elevation}|` + obs.map(o => `${o.id}:${o.document.x},${o.document.y},${o.document.elevation}`).join(";");
+  const cle = `${Sol.ver}|${SOLS.size}|${t.document.x},${t.document.y},${t.document.elevation}|` + obs.map(o => `${o.id}:${o.document.x},${o.document.y},${o.document.elevation}`).join(";");
   const c = cache.get(t); if (c?.cle === cle) return c.v;
-  let v = true; for (const o of obs) if (sensSansVue(o, t) || voitRelief(o, t)) { v = false; break; }
+  /* Règle d'or : si je te vois, tu me vois. Entre deux niveaux, la ligne doit être libre dans le relief des DEUX niveaux
+     (le tablier d'un pont n'existe que dans le relief de la rivière, par exemple). */
+  const St = solObs(t);
+  let v = true; for (const o of obs) { if (sensSansVue(o, t)) { v = false; break; } const So = solObs(o);
+    let libre = true; for (const S of (St && St !== So ? [So, St] : [So])) { if (!S?.h) continue; SC = S; if (!voitRelief(o, t)) { libre = false; break; } }
+    if (libre) { v = false; break; } }
   cache.set(t, { cle, v }); return v; }
 
 /* ── Zone cachée assombrie (sol que l'observateur ne voit pas à cause du relief) ── */
@@ -97,31 +130,37 @@ function effacerVoile() { if (voile) voile.clear(); }
 function observateursVoile() {   // pendant un glisser-déposer, on prend la position de l'aperçu du token
   const obs = observateurs(), apercus = canvas.tokens?.preview?.children ?? [];
   return obs.map(o => { const a = apercus.find(c => c._original === o || c.id === o.id); const t = a ?? o;
-    return { x: t.center.x, y: t.center.y, r: Math.min(o.w, o.h) / 2 * 0.95, E: (t.document?.elevation ?? o.document.elevation) + yeux(o), sol: (t.document?.elevation ?? o.document.elevation), H: game.settings.get(ID, "yeux") * M_EN_UNITES(), portee: o.vision?.data?.radius || Infinity }; }); }
+    return { x: t.center.x, y: t.center.y, r: Math.min(o.w, o.h) / 2 * 0.95, E: (t.document?.elevation ?? o.document.elevation) + yeux(o), sol: (t.document?.elevation ?? o.document.elevation), H: game.settings.get(ID, "yeux") * M_EN_UNITES(), portee: o.vision?.data?.radius || Infinity, S: solObs(o) }; }); }
 // Intervalles cachés le long d'un rayon (parcours exact des cases du sol, DDA). Dans une case plus basse que l'œil, la pente (h−E)/d
 // croît avec d : la partie cachée est [entrée, d*], d* = (h−E)/pente max ; dans une case plus haute, la pente décroît : visible ou non dès l'entrée.
 function rayonCache(ox, oy, dx, dy, E, portee, Hc = 0, rT = 0) {
-  const P = Sol.pas, si = dx > 0 ? 1 : -1, sj = dy > 0 ? 1 : -1, out = [];
-  let i = Math.floor((ox - Sol.sx) / P), j = Math.floor((oy - Sol.sy) / P);
+  const P = SC.pas, si = dx > 0 ? 1 : -1, sj = dy > 0 ? 1 : -1, out = [];
+  let i = Math.floor((ox - SC.sx) / P), j = Math.floor((oy - SC.sy) / P);
   const dti = Math.abs(P / (dx || 1e-12)), dtj = Math.abs(P / (dy || 1e-12));
-  let ti = (si > 0 ? (i + 1) * P + Sol.sx - ox : ox - (i * P + Sol.sx)) / Math.abs(dx || 1e-12);
-  let tj = (sj > 0 ? (j + 1) * P + Sol.sy - oy : oy - (j * P + Sol.sy)) / Math.abs(dy || 1e-12);
-  let maxP = -Infinity, debut = -1, fin = 0, d0 = 0;
+  let ti = (si > 0 ? (i + 1) * P + SC.sx - ox : ox - (i * P + SC.sx)) / Math.abs(dx || 1e-12);
+  let tj = (sj > 0 ? (j + 1) * P + SC.sy - oy : oy - (j * P + SC.sy)) / Math.abs(dy || 1e-12);
+  let maxG = -Infinity, debut = -1, fin = 0, d0 = 0; const ecr = [], HcEau = YEUX_NAGE * M_EN_UNITES();
+  /* La créature visée se penche de rT vers l'observateur : seul le sol situé AVANT ce point peut la cacher (son propre sol ne la cache pas). */
+  const hist = []; let ph = -1; const maxAvant = (dd) => { while (ph + 1 < hist.length && hist[ph + 1][0] <= dd) ph++; return ph >= 0 ? hist[ph][1] : -Infinity; };
+  const bloque = (a, b, hT) => { const dm = (a + b) / 2; for (const [b0, b1, lo, hi] of ecr) { const z0 = hT * b0 / dm, z1 = hT * b1 / dm; if (Math.max(z0, z1) > lo && Math.min(z0, z1) < hi) return true; } return false; };
   const cacher = (a, b) => { if (b <= a + 0.5) return; if (debut < 0) debut = a; fin = b; };
   const montrer = () => { if (debut >= 0) { out.push([debut, fin]); debut = -1; } };
   for (let n = 0; n < 4000 && d0 < portee; n++) {
-    if (i < 0 || j < 0 || i >= Sol.nx || j >= Sol.ny) break;
-    const d1 = Math.min(ti, tj, portee), h = Sol.h[j * Sol.nx + i] + 0.05 - E;
+    if (i < 0 || j < 0 || i >= SC.nx || j >= SC.ny) break;
+    const k = j * SC.nx + i, d1 = Math.min(ti, tj, portee), h = SC.h[k] + 0.05 - E;
     if (d1 > 0.5) { const a = Math.max(d0, 0.5);
       // Zone noire = là où les yeux d'une créature qui s'y tiendrait ne croisent pas ceux de l'observateur : exactement la règle des tokens.
       // (créature de taille M ; elle se penche aussi d'une demi-case vers l'observateur)
-      const hT = h + Hc;   // les yeux d'une créature qui se tiendrait là
-      if (maxP === -Infinity) montrer();
+      const hT = h + (SC.w?.[k] ? Math.min(Hc, HcEau) : Hc);   // les yeux d'une créature qui se tiendrait là (qui nagerait, sur l'eau)
+      const maxP = maxAvant(a - rT);
+      if (ecr.length && bloque(a, d1, hT)) cacher(a, d1);
+      else if (maxP === -Infinity) montrer();
       else if (hT < 0) { const dV = maxP < 0 ? hT / maxP + rT : Infinity;   // visible au-delà de dV (la créature se penche aussi de rT vers l'observateur)
         if (dV <= a + 0.5) montrer(); else if (dV >= d1) cacher(a, d1); else { cacher(a, dV); montrer(); } }
       else { const dV = maxP > 0 ? hT / maxP + rT : Infinity;   // visible jusqu'à dV
         if (dV >= d1) montrer(); else if (dV <= a + 0.5) cacher(a, d1); else { montrer(); cacher(dV, d1); } }
-      maxP = Math.max(maxP, h < 0 ? h / d1 : h / a); }
+      maxG = Math.max(maxG, h < 0 ? h / d1 : h / a); hist.push([d1, maxG]);
+      if (SC.eb) { const lo = SC.eb[k]; if (lo === lo) { const z = [a, d1, lo - E, SC.eh[k] - E], l = ecr[ecr.length - 1]; if (l && Math.abs(l[0 + 1] - a) < 1 && l[2] === z[2] && l[3] === z[3]) l[1] = d1; else ecr.push(z); } } }
     d0 = d1; if (ti < tj) { i += si; ti += dti; } else { j += sj; tj += dtj; } }
   montrer(); return out; }
 
@@ -146,9 +185,10 @@ function dessinerVoile() {
     const ouvertes = [], finies = [];
     const R = [];
     for (let a = 0; a < N; a++) { const ang = a / N * 2 * Math.PI, dx = Math.cos(ang), dy = Math.sin(ang), ox = o.x + dx * o.r, oy = o.y + dy * o.r;
+      SC = o.S; if (!SC?.h) { R.push([ox, oy, dx, dy, []]); continue; }
       let iv = rayonCache(ox, oy, dx, dy, o.E, portee, o.H, canvas.grid.size / 2 * 0.95);
-      if (autres.length) iv = iv.filter(([d0, d1]) => { const m = (d0 + d1) / 2, p = { x: ox + dx * m, y: oy + dy * m }; p.z = solA(p.x, p.y) + 0.05 + q0H;
-        return !autres.some(q => ligneLibre({ x: q.x, y: q.y, z: q.E }, p)); });
+      if (autres.length) iv = iv.filter(([d0, d1]) => { const m = (d0 + d1) / 2, p = { x: ox + dx * m, y: oy + dy * m }; p.z = solA(p.x, p.y, o.S) + 0.05 + q0H;
+        return !autres.some(q => { SC = q.S; return SC?.h && ligneLibre({ x: q.x, y: q.y, z: q.E }, p); }); });
       R.push([ox, oy, dx, dy, iv]); }
     const depart = Math.max(0, R.findIndex(r => !r[4].length));   // commencer sur un rayon sans ombre : pas de couture
     for (let a = 0; a <= N; a++) { const [ox, oy, dx, dy, iv0] = R[(depart + a) % N], iv = a < N ? iv0 : [];
@@ -171,11 +211,11 @@ const rafraichir = () => { Sol.ver++; if (canvas.ready) canvas.perception.update
 async function poser(td, opts = {}) { if (!game.users.activeGM?.isSelf || !td?.parent) return; const S = solPour(td.parent, td.level ?? td._source?.level); if (!S?.actif) return;
   const gs = td.parent.grid?.size ?? canvas.grid.size, x = (opts.x ?? td.x) + td.width * gs / 2, y = (opts.y ?? td.y) + td.height * gs / 2, e = opts.elevation ?? td.elevation, g = solA(x, y, S);
   if (g === null) return;
-  if (e < g - 1e-3 || (e > g + 1e-3 && !vole(td) && opts.creation)) await td.update({ elevation: g }, { [ID]: true, animate: false });
+  if (e < g - 1e-3 || (e > g + 1e-3 && !vole(td) && (opts.creation || e - g <= MARCHE() + 1e-3))) await td.update({ elevation: g }, { [ID]: true, animate: false });   /* on monte et on descend les pentes en marchant */
 }
 
 /* Filet de sécurité : si Foundry n'a pas chargé nos traductions (module mis à jour sans relancer le monde), on les charge nous-mêmes. */
-Hooks.once("i18nInit", () => { if (!game.i18n.has("VISIONRELIEF.Settings.yeux.name")) fetch(`modules/${ID}/lang/${game.i18n.lang === "fr" ? "fr" : "en"}.json`)
+Hooks.once("i18nInit", () => { if (!game.i18n.has("VISIONRELIEF.Behavior.pente.label")) fetch(`modules/${ID}/lang/${game.i18n.lang === "fr" ? "fr" : "en"}.json`)
   .then(r => r.json()).then(j => foundry.utils.mergeObject(game.i18n.translations, j)).catch(() => {}); });
 
 Hooks.once("init", () => {
@@ -183,7 +223,11 @@ Hooks.once("init", () => {
   class ReliefBehavior extends foundry.data.regionBehaviors.RegionBehaviorType {
     static defineSchema() { return {
       altitude: new f.NumberField({ required: true, nullable: false, initial: 0, label: "VISIONRELIEF.Behavior.altitude.label", hint: "VISIONRELIEF.Behavior.altitude.hint" }),
-      priorite: new f.NumberField({ required: true, nullable: false, integer: true, initial: 0, label: "VISIONRELIEF.Behavior.priorite.label", hint: "VISIONRELIEF.Behavior.priorite.hint" }) }; }
+      priorite: new f.NumberField({ required: true, nullable: false, integer: true, initial: 0, label: "VISIONRELIEF.Behavior.priorite.label", hint: "VISIONRELIEF.Behavior.priorite.hint" }),
+      eau: new f.BooleanField({ initial: false, label: "VISIONRELIEF.Behavior.eau.label", hint: "VISIONRELIEF.Behavior.eau.hint" }),
+      pente: new f.NumberField({ required: true, nullable: false, min: 0, initial: 0, label: "VISIONRELIEF.Behavior.pente.label", hint: "VISIONRELIEF.Behavior.pente.hint" }),
+      ecran: new f.BooleanField({ initial: false, label: "VISIONRELIEF.Behavior.ecran.label", hint: "VISIONRELIEF.Behavior.ecran.hint" }),
+      epaisseur: new f.NumberField({ required: true, nullable: false, min: 0, initial: 5, label: "VISIONRELIEF.Behavior.epaisseur.label", hint: "VISIONRELIEF.Behavior.epaisseur.hint" }) }; }
   }
   CONFIG.RegionBehavior.dataModels[TYPE] = ReliefBehavior;
   CONFIG.RegionBehavior.typeLabels[TYPE] = "TYPES.RegionBehavior.vision-relief.relief";
@@ -198,10 +242,15 @@ Hooks.once("setup", () => {
   const masquer = function (wrapped, ...args) { const v = wrapped(...args); if (!v) return v; try { if (cacheParRelief(this)) return false; } catch (e) { console.warn(`${ID} |`, e); } return v; };
   const sol = function (wrapped, opts = {}) { const s = wrapped(opts); try { const pos = opts?.position ?? this._source, S = solPour(this.parent, pos.level ?? this._source?.level ?? this.level); if (!S?.actif) return s;
       const gs = this.parent?.grid?.size ?? canvas.grid.size, g = solA((pos.x ?? this.x) + (this.width ?? 1) * gs / 2, (pos.y ?? this.y) + (this.height ?? 1) * gs / 2, S), e = pos.elevation ?? this.elevation;
-      if (g !== null && g <= e + 1e-3 && (!s || g > s.elevation)) return { ...(s ?? {}), elevation: g, level: s?.level ?? null };
-      /* Cartes à niveaux : un relief plus bas que le plancher du niveau est un trou (rivière, gouffre) : on tombe sur le niveau du dessous */
-      const sc = this.parent, lv = sc?.levels?.get?.(pos.level ?? this._source?.level ?? this.level), bas = Number(lv?.elevation?.bottom);
-      if (g !== null && s && g < s.elevation - 1e-3 && Number.isFinite(bas) && g < bas - 1e-3) { const dessous = sc.levels.find(l => l !== lv && Number(l.elevation?.bottom) <= g + 1e-3 && g < Number(l.elevation?.top ?? Infinity));
+      if (g === null || g > e + 1e-3) return s;
+      const sc = this.parent, lv = sc?.levels?.get?.(pos.level ?? this._source?.level ?? this.level), bas = Number(lv?.elevation?.bottom), M = MARCHE();
+      const plancher = Number.isFinite(bas) ? bas - M : -Infinity;   // sous le plancher du niveau, au-delà d'une marche : c'est un trou
+      if (g >= plancher - 1e-3) {
+        if (!vole(this) && e - g <= M + 1e-3) return { ...(s ?? {}), elevation: e, level: s?.level ?? null };   // pente ou marche : on descend en marchant, sans chute
+        if (!s || g > s.elevation || (Number.isFinite(bas) && Math.abs(s.elevation - bas) < 1e-3)) return { ...(s ?? {}), elevation: g, level: s?.level ?? null };
+        return s; }
+      /* Cartes à niveaux : un relief bien plus bas que le plancher du niveau est un trou (rivière, gouffre) : on tombe sur le niveau du dessous */
+      if (s) { const dessous = sc.levels.find(l => l !== lv && Number(l.elevation?.bottom) <= g + 1e-3 && g < Number(l.elevation?.top ?? Infinity));
         if (dessous) return { ...s, elevation: g, level: dessous }; } } catch (e) { console.warn(`${ID} |`, e); } return s; };
   if (LW) { LW.register(ID, "foundry.canvas.placeables.Token.prototype.isVisible", masquer, "WRAPPER");
     if (CONFIG.Token.documentClass.prototype._findSupportingSurface) LW.register(ID, "CONFIG.Token.documentClass.prototype._findSupportingSurface", sol, "WRAPPER"); }
@@ -223,3 +272,10 @@ Hooks.on("refreshToken", (t) => { if (t.isPreview || t.animationContexts?.size |
 
 globalThis.visionRelief = { solA, reconstruire, rafraichir, voitRelief, cacheParRelief, observateurs, oeil, ligneLibre, yeux, taille, etat: () => ({ ...Sol, h: undefined }) };
 Hooks.on("canvasPan", () => planifier());   // le flou suit le zoom
+
+/* Outils de diagnostic (console) : VisionRelief.rayon(token, x, y) → tronçons cachés le long du rayon vers (x, y) */
+globalThis.VisionRelief = {
+  sol: (t) => solObs(t),
+  rayon(t, x, y) { const o = observateursVoile().find(q => q.S && Math.hypot(q.x - t.center.x, q.y - t.center.y) < 1) ?? { x: t.center.x, y: t.center.y, r: Math.min(t.w, t.h) / 2 * 0.95, E: t.document.elevation + yeux(t), H: game.settings.get(ID, "yeux") * M_EN_UNITES(), S: solObs(t) };
+    SC = o.S; const dx = x - o.x, dy = y - o.y, n = Math.hypot(dx, dy); return { E: o.E, H: o.H, eau: !!SC?.w?.some?.(v => v), iv: rayonCache(o.x + dx / n * o.r, o.y + dy / n * o.r, dx / n, dy / n, o.E, n * 1.5, o.H, canvas.grid.size / 2 * 0.95) }; }
+};
