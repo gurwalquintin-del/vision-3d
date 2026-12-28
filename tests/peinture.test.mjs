@@ -114,3 +114,23 @@ test("valeurs par défaut en pieds et en mètres", () => {
   const m = opsPinceau("pont", null, { base: 0, dessous: true, pieds: false });
   assert.deepEqual(m.dessous, [{ type: "ecran", eb: -1.8, eh: 0 }]);
 });
+
+import { teinteHauteur, zoneValide, pinceauDeZone } from "../scripts/peinture.mjs";
+test("teinte : plus haut = plus clair, plus profond = plus sombre", () => {
+  const lum = (c) => ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255);
+  assert.ok(lum(teinteHauteur(30)) > lum(teinteHauteur(10)));
+  assert.ok(lum(teinteHauteur(-30)) < lum(teinteHauteur(-10)));
+  assert.equal(teinteHauteur(0), 0x8e7cc3);
+  assert.equal(teinteHauteur(3, false), teinteHauteur(3 / 0.3048, true));
+});
+test("zones créées : validation et pinceau équivalent", () => {
+  assert.ok(zoneValide({ id: "z1", nom: "Falaise", type: "sol", h: 30 }));
+  assert.ok(!zoneValide({ id: "z1", nom: " ", type: "sol", h: 30 }));
+  assert.ok(!zoneValide({ id: "z1", nom: "X", type: "lave", h: 0 }));
+  assert.equal(pinceauDeZone({ type: "sol" }), "plateau");
+  assert.equal(pinceauDeZone({ type: "eau" }), "eau");
+});
+test("niveau supérieur : sol à +20 ft par défaut", () => {
+  const o = opsPinceau("superieur", undefined, { base: 0, pieds: true });
+  assert.deepEqual(o.courant, [{ type: "sol", h: 20 }]);
+});
