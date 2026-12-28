@@ -45,6 +45,10 @@
       "opacite": {
         "name": "Shadow opacity (0 to 1)",
         "hint": "Per-player setting. 1 = fully black, ideal without fog of war."
+      },
+      "immersion": {
+        "name": "\"Underwater\" effect (Token Magic FX)",
+        "hint": "A token in painted water or a water region (at the surface or below) gets an animated water effect; it loses it when it leaves or flies above. Requires Token Magic FX."
       }
     },
     "Pinceau": {
@@ -68,7 +72,20 @@
       "joueurAide": "Click a token to see the terrain shadow from it.",
       "rienAnnuler": "Nothing to undo.",
       "autreNiveau": "The last brush stroke was on another level.",
-      "eauCourt": "water"
+      "eauCourt": "water",
+      "nouvelleZone": "New zone",
+      "nomZone": "Zone name (e.g. Cliff, Roof, Upper floor)",
+      "type_sol": "Ground (plateau, roof, floor)",
+      "type_eau": "Water",
+      "type_arbre": "Foliage (blocks sight)",
+      "enregistrer": "Save",
+      "supprimer": "Remove",
+      "annulerForm": "Cancel",
+      "modifier": "Edit (or right-click)",
+      "mesZones": "My zones",
+      "nomRequis": "Give the zone a name.",
+      "zoneRetiree": "Zone removed from the palette: what was already painted with it stays on the map.",
+      "superieur": "Upper level"
     }
   }
 }

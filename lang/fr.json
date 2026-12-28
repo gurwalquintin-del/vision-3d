@@ -45,6 +45,10 @@
       "opacite": {
         "name": "Opacité de la zone d'ombre (0 à 1)",
         "hint": "Réglage propre à chaque joueur. 1 = noir total, idéal sans brouillard de guerre."
+      },
+      "immersion": {
+        "name": "Effet « sous l'eau » (Token Magic FX)",
+        "hint": "Un token dans l'eau peinte ou dans une région d'eau (à la surface ou plus bas) prend un effet d'eau animé ; il le perd en sortant ou en volant au-dessus. Nécessite Token Magic FX."
       }
     },
     "Pinceau": {
@@ -68,7 +72,20 @@
       "joueurAide": "Cliquez sur un token pour voir l'ombre du relief depuis lui.",
       "rienAnnuler": "Rien à annuler.",
       "autreNiveau": "Le dernier coup de pinceau était sur un autre niveau.",
-      "eauCourt": "eau"
+      "eauCourt": "eau",
+      "nouvelleZone": "Nouvelle zone",
+      "nomZone": "Nom de la zone (ex. Falaise, Toit, Étage)",
+      "type_sol": "Sol (plateau, toit, étage)",
+      "type_eau": "Eau",
+      "type_arbre": "Feuillage (cache la vue)",
+      "enregistrer": "Enregistrer",
+      "supprimer": "Retirer",
+      "annulerForm": "Annuler",
+      "modifier": "Modifier (ou clic droit)",
+      "mesZones": "Mes zones",
+      "nomRequis": "Donnez un nom à la zone.",
+      "zoneRetiree": "Zone retirée de la palette : ce qui a déjà été peint avec elle reste sur la carte.",
+      "superieur": "Niveau supérieur"
     }
   }
 }
