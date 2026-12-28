@@ -67,6 +67,8 @@ Made by **Gurwal — The Dungeon’s Master**, professional French-speaking Game
 
 MIT — see `LICENSE`.
 
+**Tip: tree canopy.** Draw each tree crown as a Region with *Screen* checked (from just below the ground up to the crown's height), and add the crown image as an overhead tile with Radial occlusion. On a multi-level scene, give these tiles an elevation above your highest level's floor, so the shadow is drawn beneath them.
+
 ---
 
 ## Version française
@@ -108,3 +110,5 @@ Le code de ce module a été écrit avec l'assistance d'une IA (Claude, d'Anthro
 ### Soutenir le projet
 
 Par **Gurwal — The Dungeon’s Master**, MJ professionnel : https://dungeonmaster.fr — parties en direct sur YouTube et Twitch.
+
+**Astuce : le couvert des arbres.** Dessinez chaque cime comme une région avec l'option *Écran* (d'un peu sous le sol jusqu'à la hauteur de l'arbre) et posez l'image de la cime en tuile haute avec l'occultation Radiale. Sur une carte à plusieurs niveaux, donnez à ces tuiles une élévation supérieure au plancher du niveau le plus haut, pour que l'ombre passe dessous.

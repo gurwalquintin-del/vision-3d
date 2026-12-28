@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 — 2026-12-28
+- Slopes stop at the water's edge: the water surface stays flat, so a creature in the water is never buried under the slope.
+- Walking down or up a slope is never a fall, whatever its length, as long as the ground is continuous along the path. Real drops (a cliff, a gap in a bridge) still fall, with D&D 5e fall damage.
+- Scene Levels: walking down a riverbank moves the token to the level below (and back up at the top of the bank), without a fall.
+
 ## 1.0.2 — 2026-12-28
 - Water: a terrain area can be marked as water. A non-flying creature there swims, with its eyes just above the surface: it sees less far and is harder to see.
 - Screens: a terrain area can be a suspended slab (bridge deck, vault) with a thickness. Sight and movement pass beneath it, but not through it, for tokens and for the shadow.
