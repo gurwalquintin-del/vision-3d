@@ -15,6 +15,22 @@
       "priorite": {
         "label": "Priorité",
         "hint": "Si plusieurs zones de relief se chevauchent, celle qui a la priorité la plus haute décide de l'altitude du sol."
+      },
+      "eau": {
+        "label": "Eau (on y nage)",
+        "hint": "Une créature qui ne vole pas et se trouve ici nage : ses yeux sont juste au-dessus de l'eau, elle voit moins loin et se voit moins."
+      },
+      "ecran": {
+        "label": "Écran (tablier de pont, voûte)",
+        "hint": "La zone ne change pas le sol : c'est une dalle suspendue, de l'altitude ci-dessus jusqu'à cette altitude plus l'épaisseur. On voit et on passe dessous, mais la vue ne la traverse pas."
+      },
+      "epaisseur": {
+        "label": "Épaisseur de l'écran",
+        "hint": "Hauteur de la dalle, dans l'unité de la scène (tablier et parapets d'un pont : environ 8 pi)."
+      },
+      "pente": {
+        "label": "Pente douce (largeur)",
+        "hint": "0 = bord net (falaise, mur). Sinon, largeur sur laquelle le sol descend ou monte doucement depuis le bord de la zone jusqu'à son altitude, dans l'unité de la scène (berge, talus). Une pente garde l'eau qui se trouve dessous."
       }
     },
     "Settings": {

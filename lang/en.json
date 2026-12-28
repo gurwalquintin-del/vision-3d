@@ -15,6 +15,22 @@
       "priorite": {
         "label": "Priority",
         "hint": "When terrain areas overlap, the one with the highest priority sets the ground elevation."
+      },
+      "eau": {
+        "label": "Water (swim here)",
+        "hint": "A non-flying creature here is swimming: its eyes are just above the water, so it sees less far and is harder to see."
+      },
+      "ecran": {
+        "label": "Screen (bridge deck, vault)",
+        "hint": "The area does not change the ground: it is a suspended slab, from the elevation above up to that elevation plus the thickness. You can see and move beneath it, but sight does not pass through it."
+      },
+      "epaisseur": {
+        "label": "Screen thickness",
+        "hint": "Height of the slab, in scene units (a bridge deck with parapets: about 8 ft)."
+      },
+      "pente": {
+        "label": "Gentle slope (width)",
+        "hint": "0 = sharp edge (cliff, wall). Otherwise, the width over which the ground eases from the area's edge to its elevation, in scene units (riverbank, embankment). A slope keeps any water beneath it."
       }
     },
     "Settings": {
