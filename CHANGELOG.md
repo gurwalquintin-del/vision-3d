@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4 — 2026-12-28
+
+- The module is renamed **Vision 3D** (formerly *Vision en relief*). The package id `vision-relief` does not change: existing installs and manifest links keep working and update normally.
+- Fix: terrain shadows now reach as far as a creature can see in light. A creature with darkvision (for example 60 ft) used to get terrain shadows only within its darkvision range, so in a lit scene it could see over trees and banks beyond that range.
+
 ## 1.0.3 — 2026-12-28
 - Slopes stop at the water's edge: the water surface stays flat, so a creature in the water is never buried under the slope.
 - Walking down or up a slope is never a fall, whatever its length, as long as the ground is continuous along the path. Real drops (a cliff, a gap in a bridge) still fall, with D&D 5e fall damage.

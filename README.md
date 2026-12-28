@@ -1,4 +1,4 @@
-# Vision en relief — Terrain Line of Sight for Foundry VTT V14
+# Vision 3D — Terrain Line of Sight for Foundry VTT V14
 
 *[Version française plus bas](#version-française)*
 
@@ -6,7 +6,7 @@ Ravines and plateaus finally block sight. A character standing a few metres back
 
 Built for **Foundry VTT V14** (native Regions and Scene Levels).
 
-**Bringing Elevated Vision back.** caewok's [*Elevated Vision*](https://github.com/caewok/fvtt-elevated-vision) brought terrain-aware sight to Foundry V11, but it has not been updated for V14. *Vision en relief* sets out to revive that experience on V14. It is a separate project, rewritten from scratch: it contains no Elevated Vision code and is not affiliated with its author.
+**Bringing Elevated Vision back.** caewok's [*Elevated Vision*](https://github.com/caewok/fvtt-elevated-vision) brought terrain-aware sight to Foundry V11, but it has not been updated for V14. *Vision 3D* sets out to revive that experience on V14. It is a separate project, rewritten from scratch: it contains no Elevated Vision code and is not affiliated with its author.
 
 ## Features
 
@@ -77,7 +77,7 @@ Les ravins et les plateaux cachent enfin ce qui est en contrebas. Un personnage 
 
 Conçu pour **Foundry VTT V14** (régions et niveaux natifs).
 
-**Faire revivre Elevated Vision.** [*Elevated Vision*](https://github.com/caewok/fvtt-elevated-vision), de caewok, apportait une vision tenant compte du relief à Foundry V11, mais n'a pas été mis à jour pour V14. *Vision en relief* veut faire revivre cette expérience sur V14. C'est un projet distinct, réécrit entièrement : il ne contient aucun code d'Elevated Vision et n'est pas affilié à son auteur.
+**Faire revivre Elevated Vision.** [*Elevated Vision*](https://github.com/caewok/fvtt-elevated-vision), de caewok, apportait une vision tenant compte du relief à Foundry V11, mais n'a pas été mis à jour pour V14. *Vision 3D* veut faire revivre cette expérience sur V14. C'est un projet distinct, réécrit entièrement : il ne contient aucun code d'Elevated Vision et n'est pas affilié à son auteur.
 
 ### Fonctions
 
